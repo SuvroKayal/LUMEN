@@ -1,0 +1,95 @@
+{
+  "lessonId": "arithmetic-unit-complete",
+  "version": "1.0.0",
+  "title": "Understanding the 4-bit Arithmetic Unit",
+  "circuitId": "arithmetic-unit",
+  "description": "See how one 4-bit adder performs addition, subtraction, increment, and decrement by multiplexing operand B and Carry-in.",
+  "reviewStatus": "pending-review",
+  "initialInputs": { "a": 9, "b": 6, "operation": "sub" },
+  "beats": [
+    {
+      "id": "purpose-intro",
+      "say": "Instead of building separate hardware for every math operation, an arithmetic unit reuses one 4-bit adder. Two small multiplexers transform operand B and Carry-in to switch between add, subtract, increment, and decrement.",
+      "do": [],
+      "pause": { "mode": "after-speech", "ms": 600 },
+      "factRefs": ["inputs.a", "inputs.b", "inputs.operation"]
+    },
+    {
+      "id": "load-sub-mode",
+      "say": "Let's start in subtract mode with A at 9 and B at 6. The unit computes A minus B using two's complement: A plus inverted B plus 1.",
+      "do": [
+        {
+          "type": "setInputs",
+          "payload": { "inputs": { "a": 9, "b": 6, "operation": "sub" } },
+          "label": "Load 9 - 6 (sub mode)",
+          "reason": "Show two's-complement subtraction."
+        }
+      ],
+      "factRefs": ["inputs.a", "inputs.b", "inputs.operation"]
+    },
+    {
+      "id": "trace-operand-mux",
+      "say": "First, the operand B multiplexer inverts every bit of B for subtract mode. Then the carry-in multiplexer injects a 1 into the lowest adder stage to complete two's complement.",
+      "do": [
+        {
+          "type": "highlightStep",
+          "payload": { "stepIndex": 0 },
+          "label": "Highlight operand multiplexer",
+          "reason": "Show how mode selection transforms operand B."
+        }
+      ],
+      "factRefs": ["inputs.operation", "inputs.b"]
+    },
+    {
+      "id": "trace-cin-mux",
+      "say": "With inverted B and Carry-in equal to 1, the four adder stages produce Result 3 with Carry-out at 1, meaning no borrow was needed because 9 is greater than 6.",
+      "do": [
+        {
+          "type": "highlightStep",
+          "payload": { "stepIndex": 1 },
+          "label": "Highlight carry-in multiplexer",
+          "reason": "Show how the injected 1 completes two's complement."
+        }
+      ],
+      "factRefs": ["outputs.result", "outputs.borrow"]
+    },
+    {
+      "id": "predict-add-mode",
+      "say": "Now suppose we keep A at 9 and B at 6, and switch the mode from subtract to add. What will the Result and Carry-out flag be?",
+      "do": [
+        {
+          "type": "askPrediction",
+          "payload": { "prompt": "For A = 9, B = 6 in add mode, what are Result and Carry-out?", "targetPin": "result" },
+          "label": "Predict add mode result",
+          "reason": "Compare add mode against subtract mode."
+        }
+      ],
+      "checkQuestion": {
+        "prompt": "For A = 9, B = 6 in add mode, what are Result and Carry-out?",
+        "hint": "In add mode, operand B passes unchanged and Carry-in is 0.",
+        "targetField": "result",
+        "correctionMessage": "Not quite. In add mode, 9 plus 6 equals 15 (binary 1111) with Carry-out at 0."
+      },
+      "factRefs": ["outputs.result", "outputs.carryOut"]
+    },
+    {
+      "id": "verify-add-mode",
+      "say": "Switching to add mode confirms Result is 15 and Carry-out is 0. Try increment and decrement next to see how the same adder handles them.",
+      "do": [
+        {
+          "type": "setInputs",
+          "payload": { "inputs": { "a": 9, "b": 6, "operation": "add" } },
+          "label": "Switch to add mode",
+          "reason": "Verify 9 + 6 = 15 with no carry."
+        },
+        {
+          "type": "run",
+          "payload": { "reason": "Verify add mode outputs for 9 + 6" },
+          "label": "Verify result",
+          "reason": "Confirm Result is 15 and Carry-out is 0."
+        }
+      ],
+      "factRefs": ["outputs.result", "outputs.carryOut"]
+    }
+  ]
+}

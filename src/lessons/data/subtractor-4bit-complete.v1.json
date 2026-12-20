@@ -1,0 +1,82 @@
+{
+  "lessonId": "subtractor-4bit-complete",
+  "version": "1.0.0",
+  "title": "Understanding the 4-bit Ripple-Borrow Subtractor",
+  "circuitId": "subtractor-4bit",
+  "description": "Explore 4-bit subtraction by chaining borrow signals across stages, comparing normal subtraction with unsigned underflow.",
+  "reviewStatus": "pending-review",
+  "initialInputs": { "a": 9, "b": 4 },
+  "beats": [
+    {
+      "id": "purpose-intro",
+      "say": "A 4-bit subtractor chains four full subtractors together so each bit stage can borrow from the next higher stage when needed.",
+      "do": [],
+      "pause": { "mode": "after-speech", "ms": 600 },
+      "factRefs": ["inputs.a", "inputs.b"]
+    },
+    {
+      "id": "load-normal-case",
+      "say": "Let's start with 9 minus 4. Since 9 is greater than 4, the subtraction finishes cleanly with Difference equal to 5 and Borrow equal to 0.",
+      "do": [
+        {
+          "type": "setInputs",
+          "payload": { "inputs": { "a": 9, "b": 4 } },
+          "label": "Load 9 - 4",
+          "reason": "Show normal subtraction without underflow."
+        }
+      ],
+      "factRefs": ["inputs.a", "inputs.b", "outputs.difference", "outputs.borrow"]
+    },
+    {
+      "id": "trace-lsb-borrow",
+      "say": "Just like addition, subtraction starts at bit stage 0 on the right. Each stage calculates one difference bit and passes any borrow upward.",
+      "do": [
+        {
+          "type": "highlightStep",
+          "payload": { "stepIndex": 0 },
+          "label": "Highlight bit stage 0",
+          "reason": "Show where ripple-borrow starts."
+        }
+      ],
+      "factRefs": ["inputs.a", "inputs.b"]
+    },
+    {
+      "id": "predict-underflow",
+      "say": "Now suppose we subtract a larger number from a smaller one: 3 minus 8. That underflows an unsigned 4-bit number. What will the Borrow flag and wrapped 4-bit Difference be?",
+      "do": [
+        {
+          "type": "askPrediction",
+          "payload": { "prompt": "For 3 - 8, what is the Borrow flag and the wrapped 4-bit Difference?", "targetPin": "borrow" },
+          "label": "Predict underflow",
+          "reason": "Check understanding of borrow and two's-complement wrap-around."
+        }
+      ],
+      "checkQuestion": {
+        "prompt": "For 3 - 8, what is the Borrow flag and the wrapped 4-bit Difference?",
+        "hint": "Add 16 to -5 to find the wrapped 4-bit unsigned value.",
+        "targetField": "borrow",
+        "correctionMessage": "Not quite. Because 3 is less than 8, Borrow becomes 1 and the 4-bit Difference wraps to 11 (binary 1011)."
+      },
+      "factRefs": ["outputs.difference", "outputs.borrow"]
+    },
+    {
+      "id": "verify-underflow",
+      "say": "With 3 minus 8 loaded, Borrow is 1 to signal underflow, and the 4-bit Difference reads 11, which represents -5 in 4-bit two's-complement form.",
+      "do": [
+        {
+          "type": "setInputs",
+          "payload": { "inputs": { "a": 3, "b": 8 } },
+          "label": "Load 3 - 8",
+          "reason": "Confirm underflow result."
+        },
+        {
+          "type": "run",
+          "payload": { "reason": "Verify underflow outputs for 3 - 8" },
+          "label": "Verify underflow",
+          "reason": "Confirm Difference is 11 and Borrow is 1."
+        }
+      ],
+      "factRefs": ["outputs.difference", "outputs.borrow"]
+    }
+  ]
+}

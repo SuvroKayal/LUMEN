@@ -1,0 +1,95 @@
+{
+  "lessonId": "adder-4bit-complete",
+  "version": "1.0.0",
+  "title": "Understanding the 4-bit Ripple-Carry Adder",
+  "circuitId": "adder-4bit",
+  "description": "See how four full-adder stages chain carries from the least significant bit to the most significant bit, including 4-bit overflow.",
+  "reviewStatus": "pending-review",
+  "initialInputs": { "a": 9, "b": 6, "cin": 0 },
+  "beats": [
+    {
+      "id": "purpose-intro",
+      "say": "A single full adder adds one bit column at a time. To add two 4-bit numbers, we chain four full adders together so each stage hands its carry-out to the next higher bit stage.",
+      "do": [],
+      "pause": { "mode": "after-speech", "ms": 600 },
+      "factRefs": ["inputs.a", "inputs.b", "inputs.cin"]
+    },
+    {
+      "id": "load-no-overflow",
+      "say": "Let's start by adding 9 and 6 with carry-in at 0. Nine plus 6 equals 15, which is the largest unsigned number that fits inside four bits.",
+      "do": [
+        {
+          "type": "setInputs",
+          "payload": { "inputs": { "a": 9, "b": 6, "cin": 0 } },
+          "label": "Load 9 + 6",
+          "reason": "Demonstrate the maximum 4-bit sum without overflow."
+        }
+      ],
+      "factRefs": ["inputs.a", "inputs.b", "outputs.sum", "outputs.cout"]
+    },
+    {
+      "id": "trace-lsb-stage",
+      "say": "We always begin at bit stage 0, the least significant bit on the right. It combines the lowest bits of A and B with the incoming carry-in before passing its carry forward.",
+      "do": [
+        {
+          "type": "highlightStep",
+          "payload": { "stepIndex": 0 },
+          "label": "Highlight bit stage 0",
+          "reason": "Show where ripple-carry addition starts."
+        }
+      ],
+      "factRefs": ["inputs.a", "inputs.b", "inputs.cin"]
+    },
+    {
+      "id": "trace-msb-stage",
+      "say": "Each stage waits for the carry from the stage below it. By the time the calculation reaches bit stage 3, the combined 4-bit Sum is 15 (binary 1111) and Carry-out stays 0 because there is no overflow.",
+      "do": [
+        {
+          "type": "highlightStep",
+          "payload": { "stepIndex": 7 },
+          "label": "Highlight final carry stage",
+          "reason": "Show the most significant bit carry result."
+        }
+      ],
+      "factRefs": ["outputs.sum", "outputs.cout"]
+    },
+    {
+      "id": "predict-overflow",
+      "say": "Now suppose we change B from 6 to 8 so we compute 9 plus 8. Decimal 17 will not fit in four bits. What will the 4-bit Sum and Carry-out be?",
+      "do": [
+        {
+          "type": "askPrediction",
+          "payload": { "prompt": "For 9 + 8 with Cin = 0, what are the 4-bit Sum and Carry-out?", "targetPin": "cout" },
+          "label": "Predict 4-bit overflow",
+          "reason": "Check understanding of wrap-around and carry-out."
+        }
+      ],
+      "checkQuestion": {
+        "prompt": "For 9 + 8 with Cin = 0, what are the 4-bit Sum and Carry-out?",
+        "hint": "Decimal 17 equals 16 plus 1, so Carry-out represents the 16s place.",
+        "targetField": "cout",
+        "correctionMessage": "Not quite. 9 plus 8 equals 17 in decimal, which is binary 10001. The lower 4-bit Sum is 1 (0001) and Carry-out is 1."
+      },
+      "factRefs": ["outputs.sum", "outputs.cout"]
+    },
+    {
+      "id": "verify-overflow",
+      "say": "Loading 9 plus 8 confirms it: Carry-out jumps to 1 to capture the 16s bit, leaving a 4-bit Sum of 1.",
+      "do": [
+        {
+          "type": "setInputs",
+          "payload": { "inputs": { "a": 9, "b": 8, "cin": 0 } },
+          "label": "Load 9 + 8",
+          "reason": "Confirm verified overflow output."
+        },
+        {
+          "type": "run",
+          "payload": { "reason": "Verify overflow result for 9 + 8" },
+          "label": "Verify overflow",
+          "reason": "Confirm Sum is 1 and Carry-out is 1."
+        }
+      ],
+      "factRefs": ["outputs.sum", "outputs.cout"]
+    }
+  ]
+}

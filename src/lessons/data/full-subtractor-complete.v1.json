@@ -1,0 +1,95 @@
+{
+  "lessonId": "full-subtractor-complete",
+  "version": "1.0.0",
+  "title": "Understanding the Full Subtractor",
+  "circuitId": "full-subtractor",
+  "description": "Walk through how a 1-bit Full Subtractor computes Difference and Borrow-out when subtracting B and Borrow-in from A.",
+  "reviewStatus": "pending-review",
+  "initialInputs": { "a": 0, "b": 1, "bin": 0 },
+  "beats": [
+    {
+      "id": "purpose-intro",
+      "say": "A full subtractor computes A minus B minus an incoming borrow bit. Whenever A is too small to subtract what we need, the circuit raises Borrow-out to pull a value of 2 from the next higher bit.",
+      "do": [],
+      "pause": { "mode": "after-speech", "ms": 600 },
+      "factRefs": ["inputs.a", "inputs.b", "inputs.bin"]
+    },
+    {
+      "id": "load-borrow-case",
+      "say": "Let's start with A at 0, B at 1, and borrow-in at 0. We cannot subtract 1 from 0 without borrowing from the next column.",
+      "do": [
+        {
+          "type": "setInputs",
+          "payload": { "inputs": { "a": 0, "b": 1, "bin": 0 } },
+          "label": "Load A=0, B=1, Bin=0",
+          "reason": "Demonstrate a clear borrow case."
+        }
+      ],
+      "factRefs": ["inputs.a", "inputs.b", "inputs.bin"]
+    },
+    {
+      "id": "trace-first-xor",
+      "say": "The first exclusive-OR gate compares A and B to find their raw difference bit. Because 0 and 1 are different, this intermediate bit is 1.",
+      "do": [
+        {
+          "type": "highlightStep",
+          "payload": { "stepIndex": 0 },
+          "label": "Highlight first XOR stage",
+          "reason": "Show raw difference between A and B."
+        }
+      ],
+      "factRefs": ["inputs.a", "inputs.b", "gates.xor1"]
+    },
+    {
+      "id": "trace-borrow-combine",
+      "say": "The inverter and AND gates detect that A is smaller than B plus borrow-in. Then the final OR gate sets Borrow-out to 1. With that borrow of 2, 2 minus 1 leaves Difference at 1.",
+      "do": [
+        {
+          "type": "highlightStep",
+          "payload": { "stepIndex": 6 },
+          "label": "Highlight final borrow OR stage",
+          "reason": "Combine both borrow conditions into Borrow-out."
+        }
+      ],
+      "factRefs": ["outputs.difference", "outputs.bout"]
+    },
+    {
+      "id": "predict-all-ones",
+      "say": "Now test a trickier case: set A to 1, B to 1, and borrow-in to 1. We are computing 1 minus 1 minus 1. What will Difference and Borrow-out be?",
+      "do": [
+        {
+          "type": "askPrediction",
+          "payload": { "prompt": "For A = 1, B = 1, Bin = 1, what are Difference and Borrow-out?", "targetPin": "bout" },
+          "label": "Predict all-ones subtraction",
+          "reason": "Verify understanding of negative intermediate difference."
+        }
+      ],
+      "checkQuestion": {
+        "prompt": "For A = 1, B = 1, Bin = 1, what are Difference and Borrow-out?",
+        "hint": "1 minus 1 minus 1 is -1, so we borrow 2 to make 3 minus 2 equal 1.",
+        "targetField": "bout",
+        "correctionMessage": "Not quite. 1 minus 1 minus 1 equals -1, so Borrow-out becomes 1 and Difference becomes 1."
+      },
+      "factRefs": ["outputs.difference", "outputs.bout"]
+    },
+    {
+      "id": "verify-all-ones",
+      "say": "With A, B, and borrow-in all set to 1, both Difference and Borrow-out equal 1.",
+      "do": [
+        {
+          "type": "setInputs",
+          "payload": { "inputs": { "a": 1, "b": 1, "bin": 1 } },
+          "label": "Load A=1, B=1, Bin=1",
+          "reason": "Confirm verified result for all-ones subtraction."
+        },
+        {
+          "type": "run",
+          "payload": { "reason": "Verify outputs for A=1, B=1, Bin=1" },
+          "label": "Verify result",
+          "reason": "Confirm Difference is 1 and Borrow-out is 1."
+        }
+      ],
+      "factRefs": ["outputs.difference", "outputs.bout"]
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "lessonId": "mux-4to1-complete",
+  "version": "1.0.0",
+  "title": "Understanding the 4:1 Multiplexer",
+  "circuitId": "mux-4to1",
+  "description": "Learn how two selector bits choose one of four data inputs and route it directly to output Y.",
+  "reviewStatus": "pending-review",
+  "initialInputs": { "d0": 0, "d1": 1, "d2": 0, "d3": 1, "s0": 0, "s1": 1 },
+  "beats": [
+    {
+      "id": "purpose-intro",
+      "say": "A multiplexer acts like a digital traffic switch. It receives four separate data lines and lets two selector bits choose exactly one line to pass through to output Y.",
+      "do": [],
+      "pause": { "mode": "after-speech", "ms": 600 },
+      "factRefs": ["inputs.s1", "inputs.s0", "outputs.y"]
+    },
+    {
+      "id": "load-select-channel-2",
+      "say": "Right now the four data inputs alternate: D0 is 0, D1 is 1, D2 is 0, and D3 is 1. Let's set the selector bits to binary 10, which points to channel 2.",
+      "do": [
+        {
+          "type": "setInputs",
+          "payload": { "inputs": { "d0": 0, "d1": 1, "d2": 0, "d3": 1, "s0": 0, "s1": 1 } },
+          "label": "Select channel 2 (10)",
+          "reason": "Route data channel 2 to output Y."
+        }
+      ],
+      "factRefs": ["inputs.s1", "inputs.s0", "inputs.d2"]
+    },
+    {
+      "id": "trace-selection-core",
+      "say": "Because S1 is 1 and S0 is 0, the selector pair forms decimal 2. The multiplexer ignores the other three channels and copies D2 straight onto Y. Since D2 is 0, output Y is 0.",
+      "do": [
+        {
+          "type": "highlightStep",
+          "payload": { "stepIndex": 0 },
+          "label": "Highlight selection block",
+          "reason": "Show which data channel drives Y."
+        }
+      ],
+      "factRefs": ["inputs.d2", "outputs.y"]
+    },
+    {
+      "id": "predict-channel-3",
+      "say": "Now suppose we change S0 from 0 to 1 so the selector becomes binary 11. Remember D3 is set to 1. What will output Y become?",
+      "do": [
+        {
+          "type": "askPrediction",
+          "payload": { "prompt": "With S1 = 1, S0 = 1, and D3 = 1, what is output Y?", "targetPin": "y" },
+          "label": "Predict channel 3 output",
+          "reason": "Check understanding of selector binary encoding."
+        }
+      ],
+      "checkQuestion": {
+        "prompt": "With S1 = 1, S0 = 1, and D3 = 1, what is output Y?",
+        "hint": "Binary 11 equals decimal 3, so the multiplexer routes D3 to Y.",
+        "targetField": "y",
+        "correctionMessage": "Not quite. Selector binary 11 equals decimal 3, which connects D3 to Y. Because D3 is 1, output Y becomes 1."
+      },
+      "factRefs": ["inputs.s1", "inputs.s0", "inputs.d3", "outputs.y"]
+    },
+    {
+      "id": "verify-channel-3",
+      "say": "Changing S0 to 1 routes channel 3 to the output, making Y equal to 1. You can open the Truth Table anytime to verify how selector bits control every combination.",
+      "do": [
+        {
+          "type": "setInputs",
+          "payload": { "inputs": { "d0": 0, "d1": 1, "d2": 0, "d3": 1, "s0": 1, "s1": 1 } },
+          "label": "Select channel 3 (11)",
+          "reason": "Confirm channel 3 routes 1 to Y."
+        },
+        {
+          "type": "openTab",
+          "payload": { "tab": "truth-table" },
+          "label": "Open Truth Table",
+          "reason": "Inspect all selector combinations."
+        }
+      ],
+      "factRefs": ["outputs.y"]
+    }
+  ]
+}
