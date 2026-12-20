@@ -39,8 +39,8 @@
 
 .builder-workspace-grid {
   display: grid;
-  grid-template-columns: 245px minmax(0, 1fr) 300px;
-  gap: 14px;
+  grid-template-columns: 215px minmax(0, 1fr) 265px;
+  gap: 12px;
   align-items: stretch;
 }
 
@@ -49,11 +49,11 @@
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 4px;
-  padding: 14px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  max-height: 680px;
+  gap: 10px;
+  max-height: 720px;
   overflow-y: auto;
 }
 
@@ -86,7 +86,7 @@
 
 .builder-canvas-wrap {
   position: relative;
-  min-height: 560px;
+  min-height: 660px;
   background-color: var(--diagram-bg);
   background-image:
     linear-gradient(to right, var(--diagram-grid) 1px, transparent 1px),
@@ -114,10 +114,15 @@
 
 .builder-svg {
   width: 100%;
-  height: 560px;
+  height: 660px;
   flex: 1;
   user-select: none;
   touch-action: none;
+  cursor: grab;
+}
+
+.builder-svg:active {
+  cursor: grabbing;
 }
 
 .builder-node-body {
@@ -135,20 +140,24 @@
 .builder-wire {
   fill: none;
   stroke: var(--wire-idle);
-  stroke-width: 2.2;
+  stroke-width: 2.8;
   stroke-dasharray: 6 3;
   cursor: pointer;
 }
 
+.builder-wire:hover {
+  stroke-width: 4;
+}
+
 .builder-wire.is-high {
   stroke: var(--wire-active);
-  stroke-width: 3.2;
+  stroke-width: 3.6;
   stroke-dasharray: none;
 }
 
 .builder-wire.is-selected {
   stroke: var(--error);
-  stroke-width: 3.6;
+  stroke-width: 4.2;
 }
 
 .builder-pin {
@@ -169,11 +178,40 @@
   stroke-width: 2.5;
 }
 
-.builder-saved-drawer {
+.builder-saved-drawer,
+.builder-submit-drawer {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 16px;
+}
+
+.builder-submit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.builder-submit-form textarea {
+  min-height: 74px;
+  padding: 8px 10px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: inherit;
+  resize: vertical;
+}
+
+.library-count.is-invalid {
+  color: var(--error);
+  border-color: var(--error);
+}
+
+.builder-more-parts-toggle,
+.builder-dev-toggle {
+  justify-content: space-between;
+  width: 100%;
 }
 
 @media (max-width: 1120px) {

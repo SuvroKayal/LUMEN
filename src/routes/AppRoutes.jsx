@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { AuthProvider, useAuth } from '../context/AuthContext';
+import { TutorProvider } from '../context/TutorContext';
 import HomePage from '../pages/public/HomePage';
 import SimplePage from '../pages/public/SimplePage';
 import ExplorePage from '../pages/public/ExplorePage';
@@ -34,7 +35,8 @@ function ProtectedAppRoute({ children }) {
 export default function AppRoutes() {
   return (
     <AuthProvider>
-      <Routes>
+      <TutorProvider>
+        <Routes>
         {/* Public routes */}
         <Route path="/" element={<HomePage />} />
         <Route path="/about" element={<SimplePage type="about" />} />
@@ -106,6 +108,7 @@ export default function AppRoutes() {
 
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
+      </TutorProvider>
     </AuthProvider>
   );
 }

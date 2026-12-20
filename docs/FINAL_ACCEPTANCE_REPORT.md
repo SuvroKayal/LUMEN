@@ -1,36 +1,57 @@
-# LUMEN — Final End-to-End Acceptance & Production Verification Report
+# LUMEN — Final Integration & Acceptance Audit Report
 
-**Audit Date:** 2026-12-19  
-**Audited Commit:** `6122066` on branch `main`  
-**Overall Readiness Assessment:** **NOT YET READY FOR UNATTENDED PRODUCTION** (codebase, deterministic engines, and automated suites **PASS**; live **MongoDB** and **Google OAuth** are **BLOCKED** pending environment credentials, and live **360px–1920px** browser visual inspection is **NOT TESTED** in this environment).
+**Audit Date:** 2026-12-20  
+**Audited Branch:** `sprint-a-natural-teaching` (through Sprint C commit `c0809d4`)  
+**Overall Readiness Assessment:** **NOT YET READY FOR UNATTENDED PRODUCTION** (deterministic engines, unified tutor API, controlled actions, builder workflow, immutable student submissions, and automated regression suites **PASS**; live **MongoDB**, live **Google OAuth**, live **Gemini**, live **Qwen3-TTS**, and live **desktop/mobile browser QA** are **BLOCKED** or **NOT TESTED** in this environment).
 
 ---
 
-## 1. Feature-by-Feature Acceptance Results
+## 1. Functional & Integration Audit Matrix
 
-| # | Area | Status | Live vs. Mocked Evidence |
+| # | Area | Status | Evidence & Live vs. Mocked Distinction |
 |---|---|---|---|
-| 1 | **Repository Integrity & Secrets** | **PASS** | `git status --short` clean prior to audit; all 5 phase commits (`c8cb238`, `17c7aa2`, `e8cac54`, `ec36aeb`, `6122066`) present; `backend/.env` excluded from Git (`git ls-files` empty); `git diff --check` exited `0`. |
-| 2 | **Backend & MongoDB Persistence** | **BLOCKED** *(live)* / **PASS** *(mocked)* | `MONGODB_URI` is unset in `backend/.env` -> live MongoDB connect/restart persistence is **BLOCKED**. Mocked async `MongoLearningRepository`, `ensure_indexes`, user isolation, and `503` failure handling **PASS** (`test_mongo_and_google_auth.py`). |
-| 3 | **Google Authentication** | **BLOCKED** *(live)* / **PASS** *(mocked)* | `GOOGLE_CLIENT_ID` and `LUMEN_AUTH_SECRET` are unset -> live Google OAuth browser flow is **BLOCKED**. Mocked RS256 JWKS verification, `HttpOnly` cookie sessions, CSRF checks, expiry, logout, and protected routes **PASS** (`test_mongo_and_google_auth.py`, `googleAuth.test.jsx`). |
-| 4 | **Circuit Builder & Graph Engine** | **PASS** | Deterministic Python + JS `simulate_circuit_graph` (gates, combinational blocks, fan-out, cycle/multi-driver/unconnected diagnostics, stateful sequential flip-flops/registers/counters) & interactive UI **PASS** (`test_graph_simulator.py`, `circuitBuilder.test.jsx`). |
-| 5 | **Study Circuits (6 Modules)** | **PASS** | Exhaustive Python + JS truth tables & cross-engine parity (`test_circuits.py`, `test_cross_engine.py`, `test_operation_mapping.py`, `test/circuits.test.mjs`) **PASS**. |
-| 6 | **AI Teacher (Gemini + Sync)** | **PASS** | **Live check:** `explain_operation_with_ai` against real `gemini-3.5-flash-lite` + deterministic XOR graph trace returned `source=ai provider=gemini` (`probe=1`). Automated debounce, stale `simulationVersion` guard, Step Mode, and honest assessment **PASS** (`test_phase4_adaptive_ai.py`, `phase4AdaptiveAi.test.jsx`). |
-| 7 | **Voice (Qwen3-TTS + Fallback)** | **PASS** *(backend E2E & mocked UI)* | `TTS_ENABLED=false` by default in `backend/.env`. Live Python `Qwen3TTSProvider` -> `Qwen/Qwen3-TTS` `/generate_voice_design` succeeded in Stage 20 (`179,414` bytes WAV). Mocked Listen/Pause/Resume/Stop + `SpeechSynthesis` fallback **PASS** (`test_voice_tts.py`, `expressiveTtsPrep.test.jsx`). |
-| 8 | **Learning Persistence & Analytics** | **BLOCKED** *(live)* / **PASS** *(mocked)* | Live MongoDB storage is **BLOCKED** without `MONGODB_URI`. Mocked attempts, mistakes, recurring misconceptions (`count >= 2`), evidence-based recommendations, and `/app/profile` rendering **PASS** (`test_phase4_adaptive_ai.py`, `phase5Journeys.test.jsx`). |
-| 9 | **Visual & Responsive Browser Check (`360px`–`1920px`)** | **NOT TESTED** *(live browser)* / **PASS** *(JSDOM & build)* | Headless Chrome DevTools (`chrome_devtools`) is unavailable in this environment, so live viewport screenshots at `360`, `390`, `768`, `1024`, `1440`, `1920`px were **NOT TESTED**. Official branding PNGs/favicons were visually verified via `read_file`, and `App.test.jsx`, `theme.test.jsx`, `accessibility.test.jsx`, `stage19Dashboard.test.jsx`, and `vite build` **PASS**. |
-| 10 | **Final Regression Suite** | **PASS** | `pytest` (**79 passed**), `vitest run` (**21 files, 54 tests passed**), `node --test` (**6 passed**), `vite build` (**succeeded in 2.33s**), `git diff --check` (**exited 0**). |
+| 1 | **Repository Integrity & Secrets** | **PASS** | `git ls-files` confirms only `.env.example` is tracked (no `.env`, `.db`, or `.sqlite` files). `backend/.env` is Git-ignored. Commits `3c52abc` → `36ebc54` (Sprint A) → `6915aab` (Sprint B) → `c0809d4` (Sprint C) are present. |
+| 2 | **All 6 Study Circuits & Deterministic Parity** | **PASS** | Exhaustive Python + JS verification across `mux-4to1` (64), `full-adder` (8), `adder-4bit` (512), `full-subtractor` (8), `subtractor-4bit` (256), and `arithmetic-unit` (`add`/`sub`/`inc`/`dec`) passed (`pytest`: 86 passed; `node --test`: 6 passed). |
+| 3 | **Circuit Builder & Polish (Sprint C)** | **PASS** *(automated)* / **NOT TESTED** *(live browser)* | Verified component placement, removal, input toggling, undo/redo, wiring & invalid driver/cycle rejection, Save/Load, **More Parts** collapsible palette, **Developer View** toggle hiding raw JSON trace, and `SIMULATION INVALID` status (`test_graph_simulator.py`, `circuitBuilder.test.jsx`). |
+| 4 | **Student Submissions (`Submit for Review`)** | **PASS** *(automated)* / **BLOCKED** *(live reviewer)* | `POST /api/submissions` validates graphs deterministically (`422` on invalid), requires verified auth, assigns incrementing versions per student/circuit key, stores immutable snapshots (`PATCH` returns `409`), enforces strict ownership isolation (`404` across users), and never auto-approves (`test_submissions.py`). Authorized teacher/reviewer UI does not exist yet. |
+| 5 | **Unified AI Tutor (`POST /api/tutor/turn`)** | **PASS** *(automated & fallback)* | Fixed 6-circuit test set verified `verifiedFacts.outputs == run_simulation(...)`, `masteryClaimed: false`, no invented outputs, no praise on wrong answers, natural `spokenScript` (no raw JSON/underscores), and strict schema validation for all 8 allowed actions (`test_unified_tutor.py`, `unifiedTutor.test.jsx`). |
+| 6 | **Controlled Tutor Actions & Interruption** | **PASS** *(automated)* | Both backend (`tutor_service.py`) and frontend (`tutorActions.js`) allow only `setInputs`, `run`, `highlightStep`, `openTab`, `goToCircuit`, `askPrediction`, `addComponent`, and `connect`; unsafe/wrong-surface actions are rejected. `Take over` pauses tutor and disables action buttons. |
+| 7 | **Natural Narration & Voice Controls (Sprint A/B)** | **PASS** *(mocked)* / **NOT TESTED** *(live audio)* | Voice defaults to OFF; `0.9x` / `1x` / `1.25x` rates, English voice selection, always-visible captions in `TutorDock`, and `4500ms` timeout fallback from hosted Qwen3-TTS to browser `SpeechSynthesis` pass mocked tests (`voiceAndTeachingUi.test.jsx`, `expressiveTtsPrep.test.jsx`, `test_voice_tts.py`). |
+| 8 | **Google Authentication & Sessions** | **BLOCKED** *(live)* / **PASS** *(mocked)* | `GOOGLE_CLIENT_ID` and `LUMEN_AUTH_SECRET` are `UNSET` in `backend/.env`. Mocked RS256 JWKS verification, `HttpOnly, SameSite=Lax` cookies, CSRF checks, expiry, and logout pass (`test_mongo_and_google_auth.py`, `googleAuth.test.jsx`). |
+| 9 | **MongoDB & Learning History Persistence** | **BLOCKED** *(live)* / **PASS** *(mocked)* | `MONGODB_URI` is `UNSET` in `backend/.env`. Mocked async `MongoLearningRepository`, `ensure_indexes`, ownership isolation, and `503` handling pass (`test_mongo_and_google_auth.py`, `phase5Journeys.test.jsx`). |
+| 10 | **Gemini AI Live Integration** | **NOT TESTED** *(this run)* / **PASS** *(fallback & mocked)* | `GEMINI_API_KEY` and `LUMEN_AI_PROVIDER` are `SET` in `backend/.env`, but live outbound network calls were not executed inside this sandboxed audit run. Fixed 6-circuit checks executed cleanly via `deterministic-fallback`. |
+| 11 | **Qwen3-TTS Live Integration** | **NOT TESTED** *(this run)* / **PASS** *(mocked)* | `TTS_ENABLED` is `UNSET` (defaults to `false`). Live Hugging Face Space audio synthesis was not executed in this audit run. |
+| 12 | **Desktop & Mobile Browser Visual QA** | **NOT TESTED** | Interactive Chrome visual inspection across desktop and mobile viewports (Landing, Library, Study Circuit, Builder, Profile, Tutor Dock) was not run in this environment. JSDOM functional tests and `vite build` pass. |
 
 ---
 
-## 2. Security Findings
-- `GEMINI_API_KEY` is stored solely in Git-ignored `backend/.env` and transmitted via `x-goog-api-key` header.
-- `.env.example` contains placeholders only.
-- Google RS256 ID token verification, `HttpOnly, SameSite=Lax` session cookies, CSRF origin verification, strict `user_id` query scoping, and rate limiting (`429` + `Retry-After`) are implemented and verified in automated tests.
+## 2. Automated Verification Results (This Audit)
+- **Backend Pytest (`backend\.venv\Scripts\python.exe -m pytest backend\tests -q`):** **86 passed** (6.28s)
+- **Frontend Vitest (`npx vitest run`):** **24 test files, 60 tests passed** (83.67s)
+- **JS Circuit Engine (`npm run test:engine`):** **6 passed, 0 failed** (173.55ms)
+- **Production Build (`npm run build`):** **PASS** (`dist/index.html`, `dist/assets/index-BC9ndhQr.css`, `dist/assets/index-BpymDI4r.js`, 2.64s)
+- **Fixed 6-Circuit AI Correctness Check:** **PASS** (all 6 circuits matched deterministic outputs via `deterministic-fallback`; `ACTION_VALIDATION PASS`)
 
 ---
 
-## 3. Production Deployment Blockers
-1. Provision and configure `MONGODB_URI` (MongoDB Atlas or self-hosted MongoDB) and verify `GET /api/health` returns `"database": "connected"`.
-2. Provision `GOOGLE_CLIENT_ID` (with production Authorized JavaScript origins) and a strong `LUMEN_AUTH_SECRET`, and set `LUMEN_COOKIE_SECURE=true` over HTTPS.
-3. Perform manual visual QA across `360px`–`1920px` viewports in both Light (`#0B3048`) and Dark (`#080808`) themes, plus a live browser Google Sign-In + Save/Reload smoke test.
+## 3. Security Findings
+- **Secrets Hygiene:** PASS — Only `.env.example` is tracked in Git; `backend/.env` and SQLite databases are untracked.
+- **API Authorization & Ownership:** PASS — `POST /api/submissions`, `GET /api/submissions`, `GET /api/submissions/{id}`, and `PATCH /api/submissions/{id}` require verified student auth and scope queries by `student_id`. `PATCH` rejects edits with `409 Conflict`.
+- **Rate Limiting & Input Validation:** PASS — `POST /api/tutor/turn` enforces `enforce_instructor_rate_limit` and Pydantic `extra="forbid"` schemas; `POST /api/submissions` runs deterministic graph validation before persisting.
+- **CORS:** Configured via `LUMEN_CORS_ORIGINS` (currently `UNSET` in local `backend/.env`, defaulting to local dev origins; wildcard rejected by test).
+
+---
+
+## 4. Bugs Discovered & Fixed During Sprints A–C + Audit
+- Sidebar navigation icon alignment bug in `src/styles/layout.css` (narrowed `.sidebar-section a svg:last-child` to `svg:not(:first-child)`).
+- `src/test/submissions.py` fixture mismatch (`AuthenticatedStudent` expects `token_hash`, not `email`/`role`) fixed and verified.
+
+---
+
+## 5. Remaining Limitations & Production Blockers
+1. **Live MongoDB (`MONGODB_URI`)** is unconfigured locally — required before production persistence of users, saved circuits, and learning records.
+2. **Live Google OAuth (`GOOGLE_CLIENT_ID`, `LUMEN_AUTH_SECRET`, `LUMEN_COOKIE_SECURE=true`)** is unconfigured locally.
+3. **Production CORS (`LUMEN_CORS_ORIGINS`)** must be explicitly set to the deployed frontend origin(s).
+4. **Authorized Teacher/Reviewer UI** does not exist yet — submitted circuit snapshots remain `Submitted` with no auto-approval.
+5. **Persistent Submission Storage Path (`LUMEN_SUBMISSIONS_DB_PATH`)** defaults to SQLite alongside feedback storage; multi-host deployments should migrate submissions to shared MongoDB/managed storage.
+6. **Live Browser QA & External Service Smoke Tests** (desktop/mobile viewports, live Gemini, live Qwen3-TTS) must be executed in a networked environment with configured credentials before production launch.

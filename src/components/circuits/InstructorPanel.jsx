@@ -15,6 +15,9 @@ import {
 } from 'lucide-react';
 import { explainOperationApi } from '../../services/api';
 import {
+  SPEECH_RATES,
+  getAvailableVoices,
+  getDefaultVoice,
   isVoiceSupported,
   pauseSpeech,
   resumeSpeech,
@@ -31,6 +34,7 @@ export default function InstructorPanel({
   isPaused,
   voiceEnabled,
   onToggleVoice,
+  onSwitchMode,
   onPause,
   onResume,
   onReplay,
@@ -43,6 +47,9 @@ export default function InstructorPanel({
   const [showHint, setShowHint] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState('idle');
   const [voiceError, setVoiceError] = useState(null);
+  const [speechRate, setSpeechRate] = useState(1);
+  const [voices, setVoices] = useState(() => getAvailableVoices());
+  const [selectedVoiceUri, setSelectedVoiceUri] = useState(() => getDefaultVoice()?.voiceURI || '');
   const [aiContent, setAiContent] = useState(null);
   const [aiLoading, setAiLoading] = useState(false);
   const aiAbortRef = useRef(null);
@@ -53,13 +60,34 @@ export default function InstructorPanel({
 
   const stepSpeechText =
     phase === 'intro'
-      ? lesson?.intro
+      ? lesson?.introBeat?.spokenScript || lesson?.intro
       : phase === 'summary'
-        ? lesson?.summary
-        : currentStep?.explanation;
+        ? lesson?.summaryBeat?.spokenScript || lesson?.summary
+        : currentStep?.spokenScript || currentStep?.explanation;
 
   const activeSpeechText =
     phase === 'step' && aiContent?.explanation ? aiContent.explanation : stepSpeechText;
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return undefined;
+    const syncVoices = () => {
+      const list = getAvailableVoices();
+      setVoices(list);
+      setSelectedVoiceUri((prev) => {
+        if (prev && list.some((v) => v.voiceURI === prev)) return prev;
+        return getDefaultVoice(list)?.voiceURI || '';
+      });
+    };
+    syncVoices();
+    const synth = window.speechSynthesis;
+    const prevHandler = synth.onvoiceschanged;
+    synth.onvoiceschanged = syncVoices;
+    return () => {
+      if (synth.onvoiceschanged === syncVoices) {
+        synth.onvoiceschanged = prevHandler || null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     aiAbortRef.current?.abort();
@@ -88,6 +116,8 @@ export default function InstructorPanel({
     }
 
     speakText(stepSpeechText, {
+      rate: speechRate,
+      voiceURI: selectedVoiceUri,
       onStart: () => {
         setVoiceStatus('speaking');
         setVoiceError(null);
@@ -107,7 +137,7 @@ export default function InstructorPanel({
     return () => {
       stopSpeech();
     };
-  }, [mode, lesson?.circuitId, phase, stepIndex, voiceEnabled, stepSpeechText]);
+  }, [mode, lesson?.circuitId, phase, stepIndex, voiceEnabled, stepSpeechText, speechRate, selectedVoiceUri]);
 
   useEffect(() => {
     if (!voiceEnabled) return;
@@ -182,6 +212,8 @@ export default function InstructorPanel({
   const handleReplayVoice = () => {
     if (!activeSpeechText) return;
     speakText(activeSpeechText, {
+      rate: speechRate,
+      voiceURI: selectedVoiceUri,
       onStart: () => {
         setVoiceStatus('speaking');
         setVoiceError(null);
@@ -225,6 +257,25 @@ export default function InstructorPanel({
         </div>
 
         <div className="step-controls">
+          {onSwitchMode && (
+            <div className="instructor-mode-switch" role="group" aria-label="Teaching mode">
+              <button
+                type="button"
+                className={`button button-small ${mode === 'guided' ? 'button-primary' : 'button-secondary'}`}
+                onClick={() => onSwitchMode('guided')}
+              >
+                Guided Mode
+              </button>
+              <button
+                type="button"
+                className={`button button-small ${mode === 'interactive' ? 'button-primary' : 'button-secondary'}`}
+                onClick={() => onSwitchMode('interactive')}
+              >
+                Interactive Mode
+              </button>
+            </div>
+          )}
+
           <button
             type="button"
             className={`button button-small ${voiceEnabled ? 'button-primary' : 'button-secondary'}`}
@@ -238,13 +289,42 @@ export default function InstructorPanel({
           </button>
 
           {voiceEnabled && (
-            <button
-              type="button"
-              className="button button-small button-secondary"
-              onClick={handleReplayVoice}
-            >
-              Speak
-            </button>
+            <>
+              <button
+                type="button"
+                className="button button-small button-secondary"
+                onClick={handleReplayVoice}
+              >
+                Speak
+              </button>
+              <div className="voice-speed-group" role="group" aria-label="Speech speed">
+                {SPEECH_RATES.map((rate) => (
+                  <button
+                    key={rate}
+                    type="button"
+                    className={`button button-small ${speechRate === rate ? 'button-primary' : 'button-secondary'}`}
+                    onClick={() => setSpeechRate(rate)}
+                    aria-pressed={speechRate === rate}
+                  >
+                    {rate}x
+                  </button>
+                ))}
+              </div>
+              {voices.length > 0 && (
+                <select
+                  aria-label="Voice"
+                  value={selectedVoiceUri}
+                  onChange={(e) => setSelectedVoiceUri(e.target.value)}
+                  className="voice-select"
+                >
+                  {voices.map((v) => (
+                    <option key={v.voiceURI} value={v.voiceURI}>
+                      {v.name} ({v.lang})
+                    </option>
+                  ))}
+                </select>
+              )}
+            </>
           )}
 
           {mode === 'guided' && phase !== 'summary' && (
@@ -296,6 +376,12 @@ export default function InstructorPanel({
         <p className="voice-error-note" role="status">
           Voice notice: {voiceError} You can continue reading below.
         </p>
+      )}
+
+      {(voiceStatus === 'speaking' || voiceStatus === 'paused') && activeSpeechText && (
+        <div className="voice-captions-bar" role="status" aria-live="polite">
+          <span className="mono">CAPTIONS:</span> {activeSpeechText}
+        </div>
       )}
 
       {phase === 'intro' && (

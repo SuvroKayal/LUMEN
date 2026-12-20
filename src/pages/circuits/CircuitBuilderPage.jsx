@@ -18,10 +18,13 @@ import {
 import WorkspaceLayout from '../../layouts/WorkspaceLayout';
 import BuilderInstructorPanel from '../../components/builder/BuilderInstructorPanel';
 import { useAuth } from '../../context/AuthContext';
+import { useTutor } from '../../context/TutorContext';
 import {
   deleteSavedCircuitApi,
+  listMySubmissionsApi,
   listSavedCircuitsApi,
   saveCustomCircuitApi,
+  submitCircuitForReviewApi,
 } from '../../services/api';
 import { COMPONENT_CATEGORIES, COMPONENT_REGISTRY } from '../../simulator/componentRegistry';
 import { simulateCircuitGraph } from '../../simulator/graphEngine';
@@ -62,6 +65,7 @@ function getPinPosition(node, pinName, direction) {
 
 export default function CircuitBuilderPage() {
   const { user } = useAuth();
+  const tutor = useTutor();
   const [circuitName, setCircuitName] = useState('Untitled Logic Circuit');
   const [activeSavedId, setActiveSavedId] = useState(null);
   const [history, setHistory] = useState(() => ({
@@ -78,6 +82,14 @@ export default function CircuitBuilderPage() {
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [saveDrawerOpen, setSaveDrawerOpen] = useState(false);
   const [savedList, setSavedList] = useState([]);
+  const [showMoreParts, setShowMoreParts] = useState(false);
+  const [devView, setDevView] = useState(false);
+  const [submitDrawerOpen, setSubmitDrawerOpen] = useState(false);
+  const [submitTitle, setSubmitTitle] = useState('');
+  const [submitExplanation, setSubmitExplanation] = useState('');
+  const [submitBusy, setSubmitBusy] = useState(false);
+  const [submissions, setSubmissions] = useState([]);
+  const [submitFeedback, setSubmitFeedback] = useState(null);
   const [statusMessage, setStatusMessage] = useState(null);
   const [simulationVersion, setSimulationVersion] = useState(1);
   const [activeStepNodeId, setActiveStepNodeId] = useState(null);
@@ -122,6 +134,60 @@ export default function CircuitBuilderPage() {
     () => simulateCircuitGraph(graph.nodes, graph.wires, seqState, false),
     [graph.nodes, graph.wires, seqState]
   );
+
+  useEffect(() => {
+    if (!tutor) return undefined;
+    return tutor.registerSurface(
+      'builder',
+      () => ({
+        circuitName,
+        nodes: graph.nodes,
+        wires: graph.wires,
+        sequentialState: seqState,
+        simulationVersion,
+      }),
+      {
+        run: () => {
+          setSimulationVersion((v) => v + 1);
+        },
+        highlightStep: (p) => {
+          const trace = simResult?.operationTrace || [];
+          if (Number.isInteger(p?.stepIndex) && p.stepIndex >= 0 && p.stepIndex < trace.length) {
+            setActiveStepNodeId(trace[p.stepIndex]?.nodeId || null);
+          } else if (p?.operationId) {
+            setActiveStepNodeId(p.operationId);
+          }
+        },
+        addComponent: (p) => {
+          if (p?.componentType && COMPONENT_REGISTRY[p.componentType]) {
+            const x = Number.isInteger(p.x) ? p.x : 220 + (graph.nodes.length % 4) * 40;
+            const y = Number.isInteger(p.y) ? p.y : 140 + (graph.nodes.length % 4) * 30;
+            addNode(p.componentType, x, y);
+          }
+        },
+        connect: (p) => {
+          if (!p?.fromNode || !p?.fromPin || !p?.toNode || !p?.toPin) return;
+          const wireId = `w_${Date.now().toString(36).slice(-4)}_${graph.wires.length + 1}`;
+          commitGraph({
+            ...graph,
+            wires: [
+              ...graph.wires,
+              {
+                id: wireId,
+                fromNode: p.fromNode,
+                fromPin: p.fromPin,
+                toNode: p.toNode,
+                toPin: p.toPin,
+              },
+            ],
+          });
+        },
+        askPrediction: (p) => {
+          if (p?.prompt) setStatusMessage(`Prediction prompt: ${p.prompt}`);
+        },
+      }
+    );
+  }, [tutor, circuitName, graph, seqState, simulationVersion, simResult]);
 
   useEffect(() => {
     if (simResult.valid) {
@@ -336,6 +402,72 @@ export default function CircuitBuilderPage() {
     setSavedList((prev) => prev.filter((item) => (item.saved_circuit_id || item.id) !== itemId));
   };
 
+  const handleOpenSubmitDrawer = async () => {
+    const nextOpen = !submitDrawerOpen;
+    setSubmitDrawerOpen(nextOpen);
+    setSubmitFeedback(null);
+    if (nextOpen) {
+      setSubmitTitle(circuitName.trim() || 'Untitled Logic Circuit');
+      if (user) {
+        try {
+          const list = await listMySubmissionsApi();
+          setSubmissions(Array.isArray(list) ? list : []);
+        } catch {
+          setSubmissions([]);
+        }
+      }
+    }
+  };
+
+  const handleSubmitForReview = async (e) => {
+    e?.preventDefault();
+    setSubmitFeedback(null);
+    if (!simResult.valid) {
+      setSubmitFeedback({
+        ok: false,
+        message: 'Cannot submit an invalid circuit. Resolve the diagnostics errors first.',
+      });
+      return;
+    }
+    const cleanTitle = submitTitle.trim();
+    if (cleanTitle.length < 2) {
+      setSubmitFeedback({ ok: false, message: 'Please provide a title (at least 2 characters).' });
+      return;
+    }
+    setSubmitBusy(true);
+    try {
+      const created = await submitCircuitForReviewApi({
+        title: cleanTitle,
+        explanation: submitExplanation.trim(),
+        circuitKey: activeSavedId || undefined,
+        nodes: graph.nodes,
+        wires: graph.wires,
+        inputs: Object.fromEntries(
+          graph.nodes
+            .filter((n) => n.type === 'SWITCH' || n.type === 'CLOCK')
+            .map((n) => [n.id, n.config?.value ?? 0])
+        ),
+        sequentialState: seqState,
+      });
+      setSubmissions((prev) => [created, ...prev]);
+      setSubmitExplanation('');
+      setSubmitFeedback({
+        ok: true,
+        message: `Submitted v${created.version} (${created.status}). ${created.reviewNotice}`,
+      });
+    } catch (err) {
+      setSubmitFeedback({
+        ok: false,
+        message:
+          err?.status === 401
+            ? 'Sign in with Google to submit a circuit snapshot for review.'
+            : err?.message || 'Unable to submit circuit right now.',
+      });
+    } finally {
+      setSubmitBusy(false);
+    }
+  };
+
   const selectedNode = graph.nodes.find((n) => n.id === selectedNodeId) || null;
 
   return (
@@ -346,8 +478,8 @@ export default function CircuitBuilderPage() {
             <span className="eyebrow">Free-Form Simulator</span>
             <h1>Digital Circuit Builder</h1>
           </div>
-          <span className="library-count mono">
-            {simResult.valid ? 'SIMULATION VALID' : 'SIMULATION ERROR'}
+          <span className={`library-count mono ${simResult.valid ? '' : 'is-invalid'}`}>
+            {simResult.valid ? 'SIMULATION VALID' : 'SIMULATION INVALID'}
           </span>
         </div>
 
@@ -366,6 +498,9 @@ export default function CircuitBuilderPage() {
             </button>
             <button type="button" className="button button-small button-secondary" onClick={handleOpenLoadDrawer}>
               <FolderOpen size={14} /> Load
+            </button>
+            <button type="button" className="button button-small button-secondary" onClick={handleOpenSubmitDrawer}>
+              Submit for Review
             </button>
           </div>
 
@@ -438,6 +573,65 @@ export default function CircuitBuilderPage() {
           </div>
         )}
 
+        {submitDrawerOpen && (
+          <section className="builder-submit-drawer" aria-label="Submit circuit for review">
+            <div className="dashboard-panel-head" style={{ marginBottom: '10px' }}>
+              <strong>Submit for Review</strong>
+              <button type="button" className="button button-small button-secondary" onClick={() => setSubmitDrawerOpen(false)}>
+                Close
+              </button>
+            </div>
+            <p className="dashboard-empty-note" style={{ marginBottom: '10px' }}>
+              Creates an immutable versioned snapshot after validating your circuit. Submissions are never automatically approved; review requires a future authorized reviewer interface.
+            </p>
+            <form className="builder-submit-form" onSubmit={handleSubmitForReview}>
+              <input
+                type="text"
+                className="builder-name-input"
+                value={submitTitle}
+                onChange={(e) => setSubmitTitle(e.target.value)}
+                placeholder="Submission title"
+                aria-label="Submission title"
+              />
+              <textarea
+                value={submitExplanation}
+                onChange={(e) => setSubmitExplanation(e.target.value)}
+                placeholder="Optional explanation of how your circuit works..."
+                aria-label="Submission explanation"
+              />
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <button
+                  type="submit"
+                  className="button button-small button-primary"
+                  disabled={submitBusy || !simResult.valid}
+                >
+                  {submitBusy ? 'Submitting...' : 'Confirm Submission'}
+                </button>
+                {!simResult.valid && (
+                  <span className="voice-error-note">Fix simulation errors before submitting.</span>
+                )}
+              </div>
+            </form>
+            {submitFeedback && (
+              <p className={submitFeedback.ok ? 'ai-explain-meta' : 'voice-error-note'} role="status" style={{ marginTop: '8px' }}>
+                {submitFeedback.message}
+              </p>
+            )}
+            {submissions.length > 0 && (
+              <ul className="dashboard-list" style={{ marginTop: '12px' }}>
+                {submissions.slice(0, 5).map((sub) => (
+                  <li key={sub.id} className="dashboard-list-item">
+                    <div>
+                      <strong>{sub.title} (v{sub.version})</strong>
+                      <span>Status: {sub.status} • Immutable snapshot</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
         {saveDrawerOpen && (
           <section className="builder-saved-drawer" aria-label="Saved circuits">
             <div className="dashboard-panel-head" style={{ marginBottom: '10px' }}>
@@ -478,7 +672,7 @@ export default function CircuitBuilderPage() {
           {/* Component Palette */}
           <aside className="builder-palette" aria-label="Component library">
             <span className="panel-kicker">Components</span>
-            {COMPONENT_CATEGORIES.map((cat) => (
+            {COMPONENT_CATEGORIES.filter((cat) => cat.id === 'io' || cat.id === 'gates').map((cat) => (
               <div key={cat.id} className="builder-palette-cat">
                 <span className="sidebar-label" style={{ padding: 0, margin: '4px 0' }}>{cat.label}</span>
                 {Object.values(COMPONENT_REGISTRY)
@@ -498,6 +692,36 @@ export default function CircuitBuilderPage() {
                   ))}
               </div>
             ))}
+            <button
+              type="button"
+              className="button button-small button-secondary builder-more-parts-toggle"
+              onClick={() => setShowMoreParts((v) => !v)}
+              aria-expanded={showMoreParts}
+            >
+              <span>More Parts</span>
+              <span>{showMoreParts ? '−' : '+'}</span>
+            </button>
+            {showMoreParts &&
+              COMPONENT_CATEGORIES.filter((cat) => cat.id === 'combinational' || cat.id === 'sequential').map((cat) => (
+                <div key={cat.id} className="builder-palette-cat">
+                  <span className="sidebar-label" style={{ padding: 0, margin: '4px 0' }}>{cat.label}</span>
+                  {Object.values(COMPONENT_REGISTRY)
+                    .filter((c) => c.category === cat.id)
+                    .map((comp) => (
+                      <button
+                        key={comp.type}
+                        type="button"
+                        className="builder-palette-item"
+                        draggable
+                        onDragStart={(e) => e.dataTransfer?.setData('application/lumen-component', comp.type)}
+                        onClick={() => addNode(comp.type, 160 + (graph.nodes.length % 4) * 60, 100 + (graph.nodes.length % 5) * 55)}
+                      >
+                        <span>{comp.label}</span>
+                        <Plus size={14} />
+                      </button>
+                    ))}
+                </div>
+              ))}
           </aside>
 
           {/* Blackboard Canvas */}
@@ -530,9 +754,27 @@ export default function CircuitBuilderPage() {
 
             <svg
               className="builder-svg"
-              viewBox="0 0 820 560"
+              viewBox="0 0 820 660"
+              onMouseDown={(e) => {
+                if (e.target === e.currentTarget) {
+                  dragRef.current = {
+                    mode: 'pan',
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    origX: pan.x,
+                    origY: pan.y,
+                  };
+                }
+              }}
               onMouseMove={(e) => {
                 if (!dragRef.current) return;
+                if (dragRef.current.mode === 'pan') {
+                  setPan({
+                    x: Math.round(dragRef.current.origX + (e.clientX - dragRef.current.startX)),
+                    y: Math.round(dragRef.current.origY + (e.clientY - dragRef.current.startY)),
+                  });
+                  return;
+                }
                 const dx = (e.clientX - dragRef.current.startX) / zoom;
                 const dy = (e.clientY - dragRef.current.startY) / zoom;
                 if (dragRef.current.mode === 'node') {
@@ -828,17 +1070,32 @@ export default function CircuitBuilderPage() {
             </div>
 
             <div>
-              <span className="panel-kicker">Operation Trace ({simResult.operationTrace.length})</span>
-              <ul className="dashboard-list" style={{ marginTop: '8px' }}>
-                {simResult.operationTrace.slice(0, 8).map((step) => (
-                  <li key={step.nodeId} className="dashboard-list-item">
-                    <div>
-                      <strong>{step.nodeId} ({step.type})</strong>
-                      <span className="mono">{JSON.stringify(step.outputs)}</span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <button
+                type="button"
+                className="button button-small button-secondary builder-dev-toggle"
+                onClick={() => setDevView((v) => !v)}
+                aria-expanded={devView}
+              >
+                <span>Developer View</span>
+                <span>{devView ? 'Hide' : 'Show'}</span>
+              </button>
+              {devView && (
+                <>
+                  <span className="panel-kicker" style={{ display: 'block', marginTop: '8px' }}>
+                    Operation Trace ({simResult.operationTrace.length})
+                  </span>
+                  <ul className="dashboard-list" style={{ marginTop: '8px' }}>
+                    {simResult.operationTrace.slice(0, 8).map((step) => (
+                      <li key={step.nodeId} className="dashboard-list-item">
+                        <div>
+                          <strong>{step.nodeId} ({step.type})</strong>
+                          <span className="mono">{JSON.stringify(step.outputs)}</span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </div>
           </aside>
         </div>

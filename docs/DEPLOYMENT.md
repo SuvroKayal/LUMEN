@@ -46,7 +46,13 @@ TTS_LANGUAGE=English
 TTS_MAX_TEXT_LENGTH=1200
 TTS_TIMEOUT=90.0
 TTS_HF_TOKEN=
+
+# Immutable Circuit Submissions (SQLite default; set explicit path on persistent disk)
+LUMEN_SUBMISSIONS_DB_PATH=
 ```
+
+> **Note:** On multi-host deployments, do not rely on local ephemeral SQLite files for `LUMEN_SUBMISSIONS_DB_PATH`, feedback storage, or rate limiting. Configure persistent disk storage or migrate those stores to a shared database.
+
 
 ---
 
