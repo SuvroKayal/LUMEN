@@ -389,6 +389,69 @@
   transform: scale(1.4);
 }
 
+/* Sprint E3 — Signal Animation, Constants, Starters & Coach Marks */
+.builder-rf-const {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: monospace;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.builder-rf-const.is-high {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.builder-starters-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-surface);
+  font-size: 0.88rem;
+}
+
+.builder-coach-marks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+  font-size: 0.85rem;
+  color: var(--text-primary);
+}
+
+.builder-coach-marks ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .react-flow__edge.animated path,
+  .builder-rf-edge.is-high path {
+    animation: none !important;
+    stroke-dasharray: none !important;
+  }
+}
+
 @media (max-width: 1120px) {
   .builder-workspace-grid {
     grid-template-columns: 1fr;

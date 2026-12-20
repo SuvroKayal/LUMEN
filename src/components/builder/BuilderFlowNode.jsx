@@ -89,11 +89,16 @@ export default function BuilderFlowNode({ data, selected }) {
             </button>
           )}
           {isProbe && (
-            <span className={`builder-rf-probe ${probeVal === 1 ? 'is-high' : ''}`}>
+            <span className={`builder-rf-probe ${probeVal === 1 ? 'is-high' : ''}`} aria-label={`LED ${probeVal}`}>
               {probeVal}
             </span>
           )}
-          {!isSwitch && !isProbe && (
+          {(node.type === 'CONST_0' || node.type === 'CONST_1') && (
+            <span className={`builder-rf-const ${node.type === 'CONST_1' ? 'is-high' : ''}`}>
+              {node.type === 'CONST_1' ? '1' : '0'}
+            </span>
+          )}
+          {!isSwitch && !isProbe && node.type !== 'CONST_0' && node.type !== 'CONST_1' && (
             <span className="builder-rf-block-type mono">{node.type}</span>
           )}
         </div>

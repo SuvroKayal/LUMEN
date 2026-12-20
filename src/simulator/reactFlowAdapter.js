@@ -89,12 +89,16 @@ export function lumenGraphToReactFlow(graph, simResult, callbacks = {}, selectio
       targetHandle: wire.toPin,
       type: 'smoothstep',
       selected: isSelected,
-      className: `builder-rf-edge ${isHigh ? 'is-high' : ''} ${isSelected ? 'is-selected' : ''}`,
-      animated: false,
+      animated: isHigh,
+      data: { value: isHigh ? 1 : 0 },
+      label: isSelected ? `Signal: ${isHigh ? '1 (HIGH)' : '0 (LOW)'}` : undefined,
+      ariaLabel: `${wire.fromNode}.${wire.fromPin} to ${wire.toNode}.${wire.toPin}: ${isHigh ? '1 (HIGH)' : '0 (LOW)'}`,
+      className: `builder-rf-edge ${isHigh ? 'is-high' : 'is-low'} ${isSelected ? 'is-selected' : ''}`,
       style: {
         stroke: isSelected ? 'var(--error)' : isHigh ? 'var(--wire-active)' : 'var(--wire-idle)',
-        strokeWidth: isSelected ? 4 : isHigh ? 3.5 : 2.6,
-        strokeDasharray: isHigh || isSelected ? 'none' : '6 3',
+        strokeWidth: isSelected ? 4 : isHigh ? 3.5 : 2.2,
+        strokeDasharray: isHigh ? '8 4' : isSelected ? 'none' : 'none',
+        opacity: isHigh || isSelected ? 1 : 0.6,
       },
     };
   });

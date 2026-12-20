@@ -30,6 +30,8 @@ import {
 import { COMPONENT_CATEGORIES, COMPONENT_REGISTRY } from '../../simulator/componentRegistry';
 import { simulateCircuitGraph } from '../../simulator/graphEngine';
 import { findOpenPosition, snapToGrid } from '../../simulator/placement';
+import { STARTER_CIRCUITS } from '../../simulator/starterCircuits';
+import { formatStudentDiagnostic } from '../../simulator/diagnosticsFormatter';
 
 const LOCAL_SAVED_KEY = 'lumen-builder-saved-circuits';
 
@@ -86,6 +88,7 @@ export default function CircuitBuilderPage() {
   const [savedList, setSavedList] = useState([]);
   const [showMoreParts, setShowMoreParts] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState('');
+  const [showCoachMarks, setShowCoachMarks] = useState(true);
   const [devView, setDevView] = useState(false);
   const [submitDrawerOpen, setSubmitDrawerOpen] = useState(false);
   const [submitTitle, setSubmitTitle] = useState('');
@@ -673,6 +676,27 @@ export default function CircuitBuilderPage() {
           </section>
         )}
 
+        <div className="builder-starters-bar" role="region" aria-label="Starter circuits">
+          <strong>Starter circuits:</strong>
+          {STARTER_CIRCUITS.map((starter) => (
+            <button
+              key={starter.id}
+              type="button"
+              className="button button-small button-secondary"
+              onClick={() => {
+                setCircuitName(starter.name);
+                setActiveSavedId(null);
+                setSeqState({});
+                setWireError(null);
+                commitGraph({ nodes: starter.nodes, wires: starter.wires });
+                setStatusMessage(`Loaded starter circuit: ${starter.name}.`);
+              }}
+            >
+              {starter.name.replace(' (Starter)', '')}
+            </button>
+          ))}
+        </div>
+
         <div className="builder-workspace-grid">
           {/* Component Palette */}
           <aside className="builder-palette" aria-label="Component library">
@@ -784,6 +808,24 @@ export default function CircuitBuilderPage() {
                 </button>
               )}
             </div>
+
+            {showCoachMarks && (
+              <div className="builder-coach-marks" role="note" aria-label="First-wire guide">
+                <ol>
+                  <li>Select or drag from an output.</li>
+                  <li>Move to a compatible input.</li>
+                  <li>Release to connect and inspect the resulting signal.</li>
+                </ol>
+                <button
+                  type="button"
+                  className="button button-small button-secondary"
+                  onClick={() => setShowCoachMarks(false)}
+                  aria-label="Dismiss guide"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
 
             <BuilderFlowCanvas
               graph={graph}
@@ -908,10 +950,14 @@ export default function CircuitBuilderPage() {
             <div>
               <span className="panel-kicker">Diagnostics</span>
               {simResult.diagnostics.errors.map((err, i) => (
-                <p key={`e-${i}`} className="voice-error-note" style={{ marginTop: '6px' }}>{err}</p>
+                <p key={`e-${i}`} className="voice-error-note" style={{ marginTop: '6px' }}>
+                  {devView ? err : formatStudentDiagnostic(err)}
+                </p>
               ))}
               {simResult.diagnostics.warnings.slice(0, 4).map((w, i) => (
-                <p key={`w-${i}`} className="dashboard-empty-note" style={{ marginTop: '4px', fontSize: '13.5px' }}>{w}</p>
+                <p key={`w-${i}`} className="dashboard-empty-note" style={{ marginTop: '4px', fontSize: '13.5px' }}>
+                  {devView ? w : formatStudentDiagnostic(w)}
+                </p>
               ))}
               {simResult.diagnostics.errors.length === 0 && simResult.diagnostics.warnings.length === 0 && (
                 <p className="dashboard-empty-note" style={{ marginTop: '6px' }}>All terminals connected and valid.</p>
