@@ -1,0 +1,64 @@
+{
+  "lessonId": "full-adder-basics",
+  "version": "1.0.0",
+  "title": "Full Adder Basics",
+  "circuitId": "full-adder",
+  "description": "Walk through how a 1-bit Full Adder combines A, B, and Carry-in to produce Sum and Carry-out.",
+  "initialInputs": {
+    "a": 1,
+    "b": 1,
+    "cin": 0
+  },
+  "beats": [
+    {
+      "id": "intro",
+      "say": "Welcome to the Full Adder lesson. Right now A is 1, B is 1, and carry-in is 0. Let's trace how the circuit adds these three bits.",
+      "do": [
+        {
+          "type": "setInputs",
+          "payload": {
+            "inputs": { "a": 1, "b": 1, "cin": 0 }
+          },
+          "label": "Load starter inputs",
+          "reason": "Start from a clear carry-generating input state."
+        }
+      ],
+      "pause": {
+        "mode": "after-speech",
+        "ms": 600
+      },
+      "factRefs": ["inputs.a", "inputs.b", "inputs.cin"]
+    },
+    {
+      "id": "step-1-highlight",
+      "say": "Let's highlight the first stage and watch how A and B combine before carry-in joins.",
+      "do": [
+        {
+          "type": "highlightStep",
+          "payload": { "stepIndex": 0 },
+          "label": "Highlight first stage",
+          "reason": "Focus on the first logic operation."
+        }
+      ],
+      "checkQuestion": {
+        "prompt": "With A = 1, B = 1, and Cin = 0, what do you expect for Carry-out?",
+        "hint": "Carry-out is 1 whenever at least two of the three input bits are 1.",
+        "targetField": "cout"
+      },
+      "factRefs": ["outputs.sum", "outputs.cout"]
+    },
+    {
+      "id": "verify-table",
+      "say": "Nice work. Open the Truth Table whenever you want to compare this result against all eight combinations.",
+      "do": [
+        {
+          "type": "openTab",
+          "payload": { "tab": "truth-table" },
+          "label": "Open Truth Table",
+          "reason": "Verify the current state against all input combinations."
+        }
+      ],
+      "factRefs": ["outputs.sum", "outputs.cout"]
+    }
+  ]
+}
