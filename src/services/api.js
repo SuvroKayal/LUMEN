@@ -144,6 +144,14 @@ export async function askWhyApi(payload, signal) {
   });
 }
 
+export async function tutorTurnApi(payload, signal) {
+  return request('/tutor/turn', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+    signal,
+  });
+}
+
 export async function graphExplainApi(payload, signal) {
   return request('/instructor/graph-explain', {
     method: 'POST',

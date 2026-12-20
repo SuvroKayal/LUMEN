@@ -18,6 +18,7 @@ import {
 import WorkspaceLayout from '../../layouts/WorkspaceLayout';
 import BuilderInstructorPanel from '../../components/builder/BuilderInstructorPanel';
 import { useAuth } from '../../context/AuthContext';
+import { useTutor } from '../../context/TutorContext';
 import {
   deleteSavedCircuitApi,
   listSavedCircuitsApi,
@@ -62,6 +63,7 @@ function getPinPosition(node, pinName, direction) {
 
 export default function CircuitBuilderPage() {
   const { user } = useAuth();
+  const tutor = useTutor();
   const [circuitName, setCircuitName] = useState('Untitled Logic Circuit');
   const [activeSavedId, setActiveSavedId] = useState(null);
   const [history, setHistory] = useState(() => ({
@@ -122,6 +124,60 @@ export default function CircuitBuilderPage() {
     () => simulateCircuitGraph(graph.nodes, graph.wires, seqState, false),
     [graph.nodes, graph.wires, seqState]
   );
+
+  useEffect(() => {
+    if (!tutor) return undefined;
+    return tutor.registerSurface(
+      'builder',
+      () => ({
+        circuitName,
+        nodes: graph.nodes,
+        wires: graph.wires,
+        sequentialState: seqState,
+        simulationVersion,
+      }),
+      {
+        run: () => {
+          setSimulationVersion((v) => v + 1);
+        },
+        highlightStep: (p) => {
+          const trace = simResult?.operationTrace || [];
+          if (Number.isInteger(p?.stepIndex) && p.stepIndex >= 0 && p.stepIndex < trace.length) {
+            setActiveStepNodeId(trace[p.stepIndex]?.nodeId || null);
+          } else if (p?.operationId) {
+            setActiveStepNodeId(p.operationId);
+          }
+        },
+        addComponent: (p) => {
+          if (p?.componentType && COMPONENT_REGISTRY[p.componentType]) {
+            const x = Number.isInteger(p.x) ? p.x : 220 + (graph.nodes.length % 4) * 40;
+            const y = Number.isInteger(p.y) ? p.y : 140 + (graph.nodes.length % 4) * 30;
+            addNode(p.componentType, x, y);
+          }
+        },
+        connect: (p) => {
+          if (!p?.fromNode || !p?.fromPin || !p?.toNode || !p?.toPin) return;
+          const wireId = `w_${Date.now().toString(36).slice(-4)}_${graph.wires.length + 1}`;
+          commitGraph({
+            ...graph,
+            wires: [
+              ...graph.wires,
+              {
+                id: wireId,
+                fromNode: p.fromNode,
+                fromPin: p.fromPin,
+                toNode: p.toNode,
+                toPin: p.toPin,
+              },
+            ],
+          });
+        },
+        askPrediction: (p) => {
+          if (p?.prompt) setStatusMessage(`Prediction prompt: ${p.prompt}`);
+        },
+      }
+    );
+  }, [tutor, circuitName, graph, seqState, simulationVersion, simResult]);
 
   useEffect(() => {
     if (simResult.valid) {
