@@ -29,6 +29,7 @@ import {
 } from '../../services/api';
 import { COMPONENT_CATEGORIES, COMPONENT_REGISTRY } from '../../simulator/componentRegistry';
 import { simulateCircuitGraph } from '../../simulator/graphEngine';
+import { findOpenPosition, snapToGrid } from '../../simulator/placement';
 
 const LOCAL_SAVED_KEY = 'lumen-builder-saved-circuits';
 
@@ -84,6 +85,7 @@ export default function CircuitBuilderPage() {
   const [saveDrawerOpen, setSaveDrawerOpen] = useState(false);
   const [savedList, setSavedList] = useState([]);
   const [showMoreParts, setShowMoreParts] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState('');
   const [devView, setDevView] = useState(false);
   const [submitDrawerOpen, setSubmitDrawerOpen] = useState(false);
   const [submitTitle, setSubmitTitle] = useState('');
@@ -161,9 +163,11 @@ export default function CircuitBuilderPage() {
         },
         addComponent: (p) => {
           if (p?.componentType && COMPONENT_REGISTRY[p.componentType]) {
-            const x = Number.isInteger(p.x) ? p.x : 220 + (graph.nodes.length % 4) * 40;
-            const y = Number.isInteger(p.y) ? p.y : 140 + (graph.nodes.length % 4) * 30;
-            addNode(p.componentType, x, y);
+            const pos =
+              Number.isInteger(p.x) && Number.isInteger(p.y)
+                ? { x: snapToGrid(p.x), y: snapToGrid(p.y) }
+                : findOpenPosition(graph.nodes);
+            addNode(p.componentType, pos.x, pos.y);
           }
         },
         connect: (p) => {
@@ -673,56 +677,84 @@ export default function CircuitBuilderPage() {
           {/* Component Palette */}
           <aside className="builder-palette" aria-label="Component library">
             <span className="panel-kicker">Components</span>
-            {COMPONENT_CATEGORIES.filter((cat) => cat.id === 'io' || cat.id === 'gates').map((cat) => (
-              <div key={cat.id} className="builder-palette-cat">
-                <span className="sidebar-label" style={{ padding: 0, margin: '4px 0' }}>{cat.label}</span>
-                {Object.values(COMPONENT_REGISTRY)
-                  .filter((c) => c.category === cat.id)
-                  .map((comp) => (
+            <input
+              type="search"
+              className="builder-palette-search"
+              value={paletteQuery}
+              onChange={(e) => setPaletteQuery(e.target.value)}
+              placeholder="Search components..."
+              aria-label="Search components"
+            />
+            {COMPONENT_CATEGORIES.filter((cat) =>
+              paletteQuery.trim() ? true : cat.id === 'io' || cat.id === 'gates'
+            ).map((cat) => {
+              const items = Object.values(COMPONENT_REGISTRY).filter(
+                (c) =>
+                  c.category === cat.id &&
+                  (!paletteQuery.trim() ||
+                    c.label.toLowerCase().includes(paletteQuery.trim().toLowerCase()) ||
+                    c.type.toLowerCase().includes(paletteQuery.trim().toLowerCase()))
+              );
+              if (items.length === 0) return null;
+              return (
+                <div key={cat.id} className="builder-palette-cat">
+                  <span className="sidebar-label" style={{ padding: 0, margin: '4px 0' }}>{cat.label}</span>
+                  {items.map((comp) => (
                     <button
                       key={comp.type}
                       type="button"
                       className="builder-palette-item"
                       draggable
                       onDragStart={(e) => e.dataTransfer?.setData('application/lumen-component', comp.type)}
-                      onClick={() => addNode(comp.type, 160 + (graph.nodes.length % 4) * 60, 100 + (graph.nodes.length % 5) * 55)}
+                      onClick={() => {
+                        const pos = findOpenPosition(graph.nodes);
+                        addNode(comp.type, pos.x, pos.y);
+                      }}
                     >
                       <span>{comp.label}</span>
                       <Plus size={14} />
                     </button>
                   ))}
-              </div>
-            ))}
-            <button
-              type="button"
-              className="button button-small button-secondary builder-more-parts-toggle"
-              onClick={() => setShowMoreParts((v) => !v)}
-              aria-expanded={showMoreParts}
-            >
-              <span>More Parts</span>
-              <span>{showMoreParts ? '−' : '+'}</span>
-            </button>
-            {showMoreParts &&
-              COMPONENT_CATEGORIES.filter((cat) => cat.id === 'combinational' || cat.id === 'sequential').map((cat) => (
-                <div key={cat.id} className="builder-palette-cat">
-                  <span className="sidebar-label" style={{ padding: 0, margin: '4px 0' }}>{cat.label}</span>
-                  {Object.values(COMPONENT_REGISTRY)
-                    .filter((c) => c.category === cat.id)
-                    .map((comp) => (
-                      <button
-                        key={comp.type}
-                        type="button"
-                        className="builder-palette-item"
-                        draggable
-                        onDragStart={(e) => e.dataTransfer?.setData('application/lumen-component', comp.type)}
-                        onClick={() => addNode(comp.type, 160 + (graph.nodes.length % 4) * 60, 100 + (graph.nodes.length % 5) * 55)}
-                      >
-                        <span>{comp.label}</span>
-                        <Plus size={14} />
-                      </button>
-                    ))}
                 </div>
-              ))}
+              );
+            })}
+            {!paletteQuery.trim() && (
+              <>
+                <button
+                  type="button"
+                  className="button button-small button-secondary builder-more-parts-toggle"
+                  onClick={() => setShowMoreParts((v) => !v)}
+                  aria-expanded={showMoreParts}
+                >
+                  <span>More Parts</span>
+                  <span>{showMoreParts ? '−' : '+'}</span>
+                </button>
+                {showMoreParts &&
+                  COMPONENT_CATEGORIES.filter((cat) => cat.id === 'combinational' || cat.id === 'sequential').map((cat) => (
+                    <div key={cat.id} className="builder-palette-cat">
+                      <span className="sidebar-label" style={{ padding: 0, margin: '4px 0' }}>{cat.label}</span>
+                      {Object.values(COMPONENT_REGISTRY)
+                        .filter((c) => c.category === cat.id)
+                        .map((comp) => (
+                          <button
+                            key={comp.type}
+                            type="button"
+                            className="builder-palette-item"
+                            draggable
+                            onDragStart={(e) => e.dataTransfer?.setData('application/lumen-component', comp.type)}
+                            onClick={() => {
+                              const pos = findOpenPosition(graph.nodes);
+                              addNode(comp.type, pos.x, pos.y);
+                            }}
+                          >
+                            <span>{comp.label}</span>
+                            <Plus size={14} />
+                          </button>
+                        ))}
+                    </div>
+                  ))}
+              </>
+            )}
           </aside>
 
           {/* Blackboard Canvas */}
@@ -735,16 +767,16 @@ export default function CircuitBuilderPage() {
               const type = e.dataTransfer?.getData('application/lumen-component');
               if (!type) return;
               const rect = e.currentTarget.getBoundingClientRect();
-              const x = (e.clientX - rect.left - pan.x) / zoom;
-              const y = (e.clientY - rect.top - 40 - pan.y) / zoom;
+              const x = snapToGrid((e.clientX - rect.left - pan.x) / zoom);
+              const y = snapToGrid((e.clientY - rect.top - 40 - pan.y) / zoom);
               addNode(type, x, y);
             }}
           >
-            <div className="builder-canvas-hud mono">
+            <div className="builder-canvas-hud">
               <span>
                 {pendingWire
-                  ? `WIRING FROM ${pendingWire.fromNode}.${pendingWire.fromPin} → CLICK AN INPUT TERMINAL`
-                  : 'CLICK OUTPUT PIN → INPUT PIN TO WIRE • CLICK SWITCH TO TOGGLE'}
+                  ? `Wiring from ${pendingWire.fromNode}.${pendingWire.fromPin} — click an input pin to finish.`
+                  : 'Drag or click pins to wire. Click a switch to toggle.'}
               </span>
               {(selectedNodeId || selectedWireId) && (
                 <button type="button" className="button button-small button-secondary" onClick={deleteSelected}>
