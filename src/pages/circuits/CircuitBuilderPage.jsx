@@ -30,6 +30,7 @@ import {
 import { COMPONENT_CATEGORIES, COMPONENT_REGISTRY } from '../../simulator/componentRegistry';
 import { simulateCircuitGraph } from '../../simulator/graphEngine';
 import { findOpenPosition, snapToGrid } from '../../simulator/placement';
+import { validateWireConnection } from '../../simulator/reactFlowAdapter';
 import { STARTER_CIRCUITS } from '../../simulator/starterCircuits';
 import { formatStudentDiagnostic } from '../../simulator/diagnosticsFormatter';
 
@@ -165,16 +166,24 @@ export default function CircuitBuilderPage() {
           }
         },
         addComponent: (p) => {
-          if (p?.componentType && COMPONENT_REGISTRY[p.componentType]) {
-            const pos =
-              Number.isInteger(p.x) && Number.isInteger(p.y)
-                ? { x: snapToGrid(p.x), y: snapToGrid(p.y) }
-                : findOpenPosition(graph.nodes);
-            addNode(p.componentType, pos.x, pos.y);
+          if (!p?.componentType || !COMPONENT_REGISTRY[p.componentType]) {
+            const msg = `Unsupported component type '${String(p?.componentType)}'.`;
+            setWireError(msg);
+            throw new Error(msg);
           }
+          const pos =
+            Number.isInteger(p.x) && Number.isInteger(p.y)
+              ? { x: snapToGrid(p.x), y: snapToGrid(p.y) }
+              : findOpenPosition(graph.nodes);
+          addNode(p.componentType, pos.x, pos.y);
+          setWireError(null);
         },
         connect: (p) => {
-          if (!p?.fromNode || !p?.fromPin || !p?.toNode || !p?.toPin) return;
+          const check = validateWireConnection(p, graph);
+          if (!check.valid) {
+            setWireError(check.reason);
+            throw new Error(check.reason);
+          }
           const wireId = `w_${Date.now().toString(36).slice(-4)}_${graph.wires.length + 1}`;
           commitGraph({
             ...graph,
@@ -189,6 +198,7 @@ export default function CircuitBuilderPage() {
               },
             ],
           });
+          setWireError(null);
         },
         askPrediction: (p) => {
           if (p?.prompt) setStatusMessage(`Prediction prompt: ${p.prompt}`);
