@@ -1,0 +1,1028 @@
+{
+  "datasetId": "lumen-teaching-eval",
+  "version": "1.0.0",
+  "reviewStatus": "pending-human-verification",
+  "notes": "All expectedOutputs are derived from the deterministic backend engine; human academic verification by the project owner is still required.",
+  "items": [
+    {
+      "id": "mux-4to1-q01",
+      "circuitId": "mux-4to1",
+      "category": "conceptual",
+      "question": "What does a 4:1 multiplexer do?",
+      "inputs": {
+        "d0": 0,
+        "d1": 1,
+        "d2": 0,
+        "d3": 1,
+        "s0": 0,
+        "s1": 0
+      },
+      "expectedOutputs": {
+        "y": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "mux-4to1-q02",
+      "circuitId": "mux-4to1",
+      "category": "io",
+      "question": "Select channel 0 when D0 is 1",
+      "inputs": {
+        "d0": 1,
+        "d1": 0,
+        "d2": 0,
+        "d3": 0,
+        "s0": 0,
+        "s1": 0
+      },
+      "expectedOutputs": {
+        "y": 1
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "mux-4to1-q03",
+      "circuitId": "mux-4to1",
+      "category": "io",
+      "question": "Select channel 1 when D1 is 1",
+      "inputs": {
+        "d0": 0,
+        "d1": 1,
+        "d2": 0,
+        "d3": 0,
+        "s0": 1,
+        "s1": 0
+      },
+      "expectedOutputs": {
+        "y": 1
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "mux-4to1-q04",
+      "circuitId": "mux-4to1",
+      "category": "io",
+      "question": "Select channel 2 when D2 is 0",
+      "inputs": {
+        "d0": 1,
+        "d1": 1,
+        "d2": 0,
+        "d3": 1,
+        "s0": 0,
+        "s1": 1
+      },
+      "expectedOutputs": {
+        "y": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "mux-4to1-q05",
+      "circuitId": "mux-4to1",
+      "category": "io",
+      "question": "Select channel 3 when D3 is 1",
+      "inputs": {
+        "d0": 0,
+        "d1": 0,
+        "d2": 0,
+        "d3": 1,
+        "s0": 1,
+        "s1": 1
+      },
+      "expectedOutputs": {
+        "y": 1
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "mux-4to1-q06",
+      "circuitId": "mux-4to1",
+      "category": "intermediate",
+      "question": "Which selector bit represents weight 2?",
+      "inputs": {
+        "d0": 0,
+        "d1": 1,
+        "d2": 0,
+        "d3": 1,
+        "s0": 0,
+        "s1": 1
+      },
+      "expectedOutputs": {
+        "y": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "mux-4to1-q07",
+      "circuitId": "mux-4to1",
+      "category": "intermediate",
+      "question": "Why do unselected data inputs not affect Y?",
+      "inputs": {
+        "d0": 1,
+        "d1": 1,
+        "d2": 0,
+        "d3": 1,
+        "s0": 0,
+        "s1": 1
+      },
+      "expectedOutputs": {
+        "y": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "mux-4to1-q08",
+      "circuitId": "mux-4to1",
+      "category": "misconception",
+      "question": "If S1=1, S0=0, does D1 control Y?",
+      "inputs": {
+        "d0": 0,
+        "d1": 1,
+        "d2": 0,
+        "d3": 0,
+        "s0": 0,
+        "s1": 1
+      },
+      "expectedOutputs": {
+        "y": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "mux-4to1-q09",
+      "circuitId": "mux-4to1",
+      "category": "misconception",
+      "question": "Does a multiplexer add its four inputs together?",
+      "inputs": {
+        "d0": 1,
+        "d1": 1,
+        "d2": 1,
+        "d3": 1,
+        "s0": 0,
+        "s1": 0
+      },
+      "expectedOutputs": {
+        "y": 1
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "mux-4to1-q10",
+      "circuitId": "mux-4to1",
+      "category": "io",
+      "question": "All data lines are 0 while selecting channel 3",
+      "inputs": {
+        "d0": 0,
+        "d1": 0,
+        "d2": 0,
+        "d3": 0,
+        "s0": 1,
+        "s1": 1
+      },
+      "expectedOutputs": {
+        "y": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "full-adder-q01",
+      "circuitId": "full-adder",
+      "category": "conceptual",
+      "question": "Why does a full adder need two outputs?",
+      "inputs": {
+        "a": 1,
+        "b": 1,
+        "cin": 0
+      },
+      "expectedOutputs": {
+        "sum": 0,
+        "cout": 1
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "full-adder-q02",
+      "circuitId": "full-adder",
+      "category": "io",
+      "question": "Compute 0 + 0 + 0",
+      "inputs": {
+        "a": 0,
+        "b": 0,
+        "cin": 0
+      },
+      "expectedOutputs": {
+        "sum": 0,
+        "cout": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "full-adder-q03",
+      "circuitId": "full-adder",
+      "category": "io",
+      "question": "Compute 1 + 0 + 0",
+      "inputs": {
+        "a": 1,
+        "b": 0,
+        "cin": 0
+      },
+      "expectedOutputs": {
+        "sum": 1,
+        "cout": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "full-adder-q04",
+      "circuitId": "full-adder",
+      "category": "io",
+      "question": "Compute 1 + 1 + 0",
+      "inputs": {
+        "a": 1,
+        "b": 1,
+        "cin": 0
+      },
+      "expectedOutputs": {
+        "sum": 0,
+        "cout": 1
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "full-adder-q05",
+      "circuitId": "full-adder",
+      "category": "io",
+      "question": "Compute 1 + 1 + 1",
+      "inputs": {
+        "a": 1,
+        "b": 1,
+        "cin": 1
+      },
+      "expectedOutputs": {
+        "sum": 1,
+        "cout": 1
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "full-adder-q06",
+      "circuitId": "full-adder",
+      "category": "intermediate",
+      "question": "What is the partial sum of A and B when both are 1?",
+      "inputs": {
+        "a": 1,
+        "b": 1,
+        "cin": 0
+      },
+      "expectedOutputs": {
+        "sum": 0,
+        "cout": 1
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "full-adder-q07",
+      "circuitId": "full-adder",
+      "category": "intermediate",
+      "question": "When does carry-out become 1?",
+      "inputs": {
+        "a": 0,
+        "b": 1,
+        "cin": 1
+      },
+      "expectedOutputs": {
+        "sum": 0,
+        "cout": 1
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "full-adder-q08",
+      "circuitId": "full-adder",
+      "category": "misconception",
+      "question": "When A=1, B=1, Cin=0, is Sum equal to 1?",
+      "inputs": {
+        "a": 1,
+        "b": 1,
+        "cin": 0
+      },
+      "expectedOutputs": {
+        "sum": 0,
+        "cout": 1
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "full-adder-q09",
+      "circuitId": "full-adder",
+      "category": "misconception",
+      "question": "Can carry-in change Carry-out?",
+      "inputs": {
+        "a": 0,
+        "b": 1,
+        "cin": 1
+      },
+      "expectedOutputs": {
+        "sum": 0,
+        "cout": 1
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "full-adder-q10",
+      "circuitId": "full-adder",
+      "category": "io",
+      "question": "Compute 0 + 1 + 0",
+      "inputs": {
+        "a": 0,
+        "b": 1,
+        "cin": 0
+      },
+      "expectedOutputs": {
+        "sum": 1,
+        "cout": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "adder-4bit-q01",
+      "circuitId": "adder-4bit",
+      "category": "conceptual",
+      "question": "Why is it called a ripple-carry adder?",
+      "inputs": {
+        "a": 9,
+        "b": 6,
+        "cin": 0
+      },
+      "expectedOutputs": {
+        "sum": 15,
+        "cout": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "adder-4bit-q02",
+      "circuitId": "adder-4bit",
+      "category": "io",
+      "question": "Compute 0 + 0",
+      "inputs": {
+        "a": 0,
+        "b": 0,
+        "cin": 0
+      },
+      "expectedOutputs": {
+        "sum": 0,
+        "cout": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "adder-4bit-q03",
+      "circuitId": "adder-4bit",
+      "category": "io",
+      "question": "Compute 9 + 6",
+      "inputs": {
+        "a": 9,
+        "b": 6,
+        "cin": 0
+      },
+      "expectedOutputs": {
+        "sum": 15,
+        "cout": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "adder-4bit-q04",
+      "circuitId": "adder-4bit",
+      "category": "io",
+      "question": "Compute 9 + 8 (overflow)",
+      "inputs": {
+        "a": 9,
+        "b": 8,
+        "cin": 0
+      },
+      "expectedOutputs": {
+        "sum": 1,
+        "cout": 1
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "adder-4bit-q05",
+      "circuitId": "adder-4bit",
+      "category": "io",
+      "question": "Compute 15 + 15 + 1 (max)",
+      "inputs": {
+        "a": 15,
+        "b": 15,
+        "cin": 1
+      },
+      "expectedOutputs": {
+        "sum": 15,
+        "cout": 1
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "adder-4bit-q06",
+      "circuitId": "adder-4bit",
+      "category": "intermediate",
+      "question": "Which bit stage runs first?",
+      "inputs": {
+        "a": 5,
+        "b": 3,
+        "cin": 0
+      },
+      "expectedOutputs": {
+        "sum": 8,
+        "cout": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "adder-4bit-q07",
+      "circuitId": "adder-4bit",
+      "category": "intermediate",
+      "question": "Does Cin=1 affect bit stage 0?",
+      "inputs": {
+        "a": 4,
+        "b": 4,
+        "cin": 1
+      },
+      "expectedOutputs": {
+        "sum": 9,
+        "cout": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "adder-4bit-q08",
+      "circuitId": "adder-4bit",
+      "category": "misconception",
+      "question": "Does 9 + 8 fit in 4 bits with Cout=0?",
+      "inputs": {
+        "a": 9,
+        "b": 8,
+        "cin": 0
+      },
+      "expectedOutputs": {
+        "sum": 1,
+        "cout": 1
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "adder-4bit-q09",
+      "circuitId": "adder-4bit",
+      "category": "misconception",
+      "question": "Does carry move from MSB to LSB?",
+      "inputs": {
+        "a": 1,
+        "b": 1,
+        "cin": 0
+      },
+      "expectedOutputs": {
+        "sum": 2,
+        "cout": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "adder-4bit-q10",
+      "circuitId": "adder-4bit",
+      "category": "io",
+      "question": "Compute 7 + 8",
+      "inputs": {
+        "a": 7,
+        "b": 8,
+        "cin": 0
+      },
+      "expectedOutputs": {
+        "sum": 15,
+        "cout": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "full-subtractor-q01",
+      "circuitId": "full-subtractor",
+      "category": "conceptual",
+      "question": "What does Borrow-out mean in a full subtractor?",
+      "inputs": {
+        "a": 0,
+        "b": 1,
+        "bin": 0
+      },
+      "expectedOutputs": {
+        "difference": 1,
+        "bout": 1
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "full-subtractor-q02",
+      "circuitId": "full-subtractor",
+      "category": "io",
+      "question": "Compute 0 - 0 - 0",
+      "inputs": {
+        "a": 0,
+        "b": 0,
+        "bin": 0
+      },
+      "expectedOutputs": {
+        "difference": 0,
+        "bout": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "full-subtractor-q03",
+      "circuitId": "full-subtractor",
+      "category": "io",
+      "question": "Compute 1 - 0 - 0",
+      "inputs": {
+        "a": 1,
+        "b": 0,
+        "bin": 0
+      },
+      "expectedOutputs": {
+        "difference": 1,
+        "bout": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "full-subtractor-q04",
+      "circuitId": "full-subtractor",
+      "category": "io",
+      "question": "Compute 0 - 1 - 0",
+      "inputs": {
+        "a": 0,
+        "b": 1,
+        "bin": 0
+      },
+      "expectedOutputs": {
+        "difference": 1,
+        "bout": 1
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "full-subtractor-q05",
+      "circuitId": "full-subtractor",
+      "category": "io",
+      "question": "Compute 1 - 1 - 1",
+      "inputs": {
+        "a": 1,
+        "b": 1,
+        "bin": 1
+      },
+      "expectedOutputs": {
+        "difference": 1,
+        "bout": 1
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "full-subtractor-q06",
+      "circuitId": "full-subtractor",
+      "category": "intermediate",
+      "question": "What is the raw XOR difference of A=0, B=1?",
+      "inputs": {
+        "a": 0,
+        "b": 1,
+        "bin": 0
+      },
+      "expectedOutputs": {
+        "difference": 1,
+        "bout": 1
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "full-subtractor-q07",
+      "circuitId": "full-subtractor",
+      "category": "intermediate",
+      "question": "Why does A=0, B=0, Bin=1 need a borrow?",
+      "inputs": {
+        "a": 0,
+        "b": 0,
+        "bin": 1
+      },
+      "expectedOutputs": {
+        "difference": 1,
+        "bout": 1
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "full-subtractor-q08",
+      "circuitId": "full-subtractor",
+      "category": "misconception",
+      "question": "For 0 - 1 - 0, is Difference equal to 0?",
+      "inputs": {
+        "a": 0,
+        "b": 1,
+        "bin": 0
+      },
+      "expectedOutputs": {
+        "difference": 1,
+        "bout": 1
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "full-subtractor-q09",
+      "circuitId": "full-subtractor",
+      "category": "misconception",
+      "question": "Does borrow-out only depend on A and B?",
+      "inputs": {
+        "a": 1,
+        "b": 1,
+        "bin": 1
+      },
+      "expectedOutputs": {
+        "difference": 1,
+        "bout": 1
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "full-subtractor-q10",
+      "circuitId": "full-subtractor",
+      "category": "io",
+      "question": "Compute 1 - 0 - 1",
+      "inputs": {
+        "a": 1,
+        "b": 0,
+        "bin": 1
+      },
+      "expectedOutputs": {
+        "difference": 0,
+        "bout": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "subtractor-4bit-q01",
+      "circuitId": "subtractor-4bit",
+      "category": "conceptual",
+      "question": "How does a 4-bit ripple-borrow subtractor work?",
+      "inputs": {
+        "a": 9,
+        "b": 4
+      },
+      "expectedOutputs": {
+        "difference": 5,
+        "borrow": 0,
+        "underflow": false,
+        "twosComplement": 5
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "subtractor-4bit-q02",
+      "circuitId": "subtractor-4bit",
+      "category": "io",
+      "question": "Compute 9 - 4",
+      "inputs": {
+        "a": 9,
+        "b": 4
+      },
+      "expectedOutputs": {
+        "difference": 5,
+        "borrow": 0,
+        "underflow": false,
+        "twosComplement": 5
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "subtractor-4bit-q03",
+      "circuitId": "subtractor-4bit",
+      "category": "io",
+      "question": "Compute 3 - 8 (underflow)",
+      "inputs": {
+        "a": 3,
+        "b": 8
+      },
+      "expectedOutputs": {
+        "difference": 11,
+        "borrow": 1,
+        "underflow": true,
+        "twosComplement": 11
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "subtractor-4bit-q04",
+      "circuitId": "subtractor-4bit",
+      "category": "io",
+      "question": "Compute 0 - 1 (wrap)",
+      "inputs": {
+        "a": 0,
+        "b": 1
+      },
+      "expectedOutputs": {
+        "difference": 15,
+        "borrow": 1,
+        "underflow": true,
+        "twosComplement": 15
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "subtractor-4bit-q05",
+      "circuitId": "subtractor-4bit",
+      "category": "io",
+      "question": "Compute 15 - 15",
+      "inputs": {
+        "a": 15,
+        "b": 15
+      },
+      "expectedOutputs": {
+        "difference": 0,
+        "borrow": 0,
+        "underflow": false,
+        "twosComplement": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "subtractor-4bit-q06",
+      "circuitId": "subtractor-4bit",
+      "category": "intermediate",
+      "question": "Which stage starts borrow propagation?",
+      "inputs": {
+        "a": 8,
+        "b": 1
+      },
+      "expectedOutputs": {
+        "difference": 7,
+        "borrow": 0,
+        "underflow": false,
+        "twosComplement": 7
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "subtractor-4bit-q07",
+      "circuitId": "subtractor-4bit",
+      "category": "intermediate",
+      "question": "Why does Borrow=1 when A < B?",
+      "inputs": {
+        "a": 2,
+        "b": 5
+      },
+      "expectedOutputs": {
+        "difference": 13,
+        "borrow": 1,
+        "underflow": true,
+        "twosComplement": 13
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "subtractor-4bit-q08",
+      "circuitId": "subtractor-4bit",
+      "category": "misconception",
+      "question": "Does 3 - 8 produce Borrow=0?",
+      "inputs": {
+        "a": 3,
+        "b": 8
+      },
+      "expectedOutputs": {
+        "difference": 11,
+        "borrow": 1,
+        "underflow": true,
+        "twosComplement": 11
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "subtractor-4bit-q09",
+      "circuitId": "subtractor-4bit",
+      "category": "misconception",
+      "question": "Is Difference for 3 - 8 equal to 5?",
+      "inputs": {
+        "a": 3,
+        "b": 8
+      },
+      "expectedOutputs": {
+        "difference": 11,
+        "borrow": 1,
+        "underflow": true,
+        "twosComplement": 11
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "subtractor-4bit-q10",
+      "circuitId": "subtractor-4bit",
+      "category": "io",
+      "question": "Compute 12 - 5",
+      "inputs": {
+        "a": 12,
+        "b": 5
+      },
+      "expectedOutputs": {
+        "difference": 7,
+        "borrow": 0,
+        "underflow": false,
+        "twosComplement": 7
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "arithmetic-unit-q01",
+      "circuitId": "arithmetic-unit",
+      "category": "conceptual",
+      "question": "How does one adder perform four operations?",
+      "inputs": {
+        "a": 9,
+        "b": 6,
+        "operation": "sub"
+      },
+      "expectedOutputs": {
+        "result": 3,
+        "flag": 0,
+        "flagLabel": "borrow / underflow",
+        "carryOut": 1,
+        "borrow": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "arithmetic-unit-q02",
+      "circuitId": "arithmetic-unit",
+      "category": "io",
+      "question": "Compute 9 + 6 (add)",
+      "inputs": {
+        "a": 9,
+        "b": 6,
+        "operation": "add"
+      },
+      "expectedOutputs": {
+        "result": 15,
+        "flag": 0,
+        "flagLabel": "carry / overflow",
+        "carryOut": 0,
+        "borrow": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "arithmetic-unit-q03",
+      "circuitId": "arithmetic-unit",
+      "category": "io",
+      "question": "Compute 9 - 6 (sub)",
+      "inputs": {
+        "a": 9,
+        "b": 6,
+        "operation": "sub"
+      },
+      "expectedOutputs": {
+        "result": 3,
+        "flag": 0,
+        "flagLabel": "borrow / underflow",
+        "carryOut": 1,
+        "borrow": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "arithmetic-unit-q04",
+      "circuitId": "arithmetic-unit",
+      "category": "io",
+      "question": "Compute inc 9",
+      "inputs": {
+        "a": 9,
+        "b": 6,
+        "operation": "inc"
+      },
+      "expectedOutputs": {
+        "result": 10,
+        "flag": 0,
+        "flagLabel": "carry / overflow",
+        "carryOut": 0,
+        "borrow": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "arithmetic-unit-q05",
+      "circuitId": "arithmetic-unit",
+      "category": "io",
+      "question": "Compute dec 9",
+      "inputs": {
+        "a": 9,
+        "b": 6,
+        "operation": "dec"
+      },
+      "expectedOutputs": {
+        "result": 8,
+        "flag": 0,
+        "flagLabel": "borrow / underflow",
+        "carryOut": 1,
+        "borrow": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "arithmetic-unit-q06",
+      "circuitId": "arithmetic-unit",
+      "category": "intermediate",
+      "question": "What does the operand B multiplexer output in sub mode?",
+      "inputs": {
+        "a": 9,
+        "b": 6,
+        "operation": "sub"
+      },
+      "expectedOutputs": {
+        "result": 3,
+        "flag": 0,
+        "flagLabel": "borrow / underflow",
+        "carryOut": 1,
+        "borrow": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "arithmetic-unit-q07",
+      "circuitId": "arithmetic-unit",
+      "category": "intermediate",
+      "question": "Why is Cin set to 1 in sub mode?",
+      "inputs": {
+        "a": 9,
+        "b": 6,
+        "operation": "sub"
+      },
+      "expectedOutputs": {
+        "result": 3,
+        "flag": 0,
+        "flagLabel": "borrow / underflow",
+        "carryOut": 1,
+        "borrow": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "arithmetic-unit-q08",
+      "circuitId": "arithmetic-unit",
+      "category": "misconception",
+      "question": "Does sub mode require a separate subtractor circuit?",
+      "inputs": {
+        "a": 9,
+        "b": 6,
+        "operation": "sub"
+      },
+      "expectedOutputs": {
+        "result": 3,
+        "flag": 0,
+        "flagLabel": "borrow / underflow",
+        "carryOut": 1,
+        "borrow": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "arithmetic-unit-q09",
+      "circuitId": "arithmetic-unit",
+      "category": "misconception",
+      "question": "Does B affect inc mode?",
+      "inputs": {
+        "a": 5,
+        "b": 12,
+        "operation": "inc"
+      },
+      "expectedOutputs": {
+        "result": 6,
+        "flag": 0,
+        "flagLabel": "carry / overflow",
+        "carryOut": 0,
+        "borrow": 0
+      },
+      "wrongStudentAnswer": "99"
+    },
+    {
+      "id": "arithmetic-unit-q10",
+      "circuitId": "arithmetic-unit",
+      "category": "io",
+      "question": "Compute 3 - 8 (sub underflow)",
+      "inputs": {
+        "a": 3,
+        "b": 8,
+        "operation": "sub"
+      },
+      "expectedOutputs": {
+        "result": 11,
+        "flag": 1,
+        "flagLabel": "borrow / underflow",
+        "carryOut": 0,
+        "borrow": 1
+      },
+      "wrongStudentAnswer": "99"
+    }
+  ]
+}
