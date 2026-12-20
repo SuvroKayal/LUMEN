@@ -335,15 +335,23 @@ export default function PredictionResultStrip({
           )}
         </div>
         <div className="output-summary">
-          {fields.map((f) => (
-            <div className="output-chip" key={f.key}>
-              <span>{f.label}</span>
-              <strong>{f.isFourBit ? f.value.toString(2).padStart(4, '0') : f.value}</strong>
-              {f.isFourBit && <small className="mono">dec {f.value}</small>}
-            </div>
-          ))}
+          {Object.values(prediction || {}).some((v) => String(v ?? '').trim() !== '') && !predictionStatus ? (
+            <p className="output-hidden-note" role="status" aria-live="polite">
+              Outputs are hidden while you enter your prediction. Click <strong>Run Circuit</strong> to reveal verified results.
+            </p>
+          ) : (
+            fields.map((f) => (
+              <div className="output-chip" key={f.key}>
+                <span>{f.label}</span>
+                <strong>{f.isFourBit ? f.value.toString(2).padStart(4, '0') : f.value}</strong>
+                {f.isFourBit && <small className="mono">dec {f.value}</small>}
+              </div>
+            ))
+          )}
         </div>
-        <p className="result-interpretation">{interpretation}</p>
+        {!(Object.values(prediction || {}).some((v) => String(v ?? '').trim() !== '') && !predictionStatus) && (
+          <p className="result-interpretation">{interpretation}</p>
+        )}
         {onAskWhy && (
           <div className="ask-why-input-row" style={{ display: 'flex', gap: '8px', marginTop: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
             <input

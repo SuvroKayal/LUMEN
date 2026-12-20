@@ -50,7 +50,10 @@ export default function WorkspaceLayout({ children }) {
   ];
 
   return (
-    <div className="workspace-shell" data-reading-mode={readingMode ? 'true' : 'false'}>
+    <div
+      className={['workspace-shell', tutor?.open && 'has-tutor-open'].filter(Boolean).join(' ')}
+      data-reading-mode={readingMode ? 'true' : 'false'}
+    >
       <aside className={['workspace-sidebar', mobileOpen && 'mobile-open'].filter(Boolean).join(' ')}>
         <div className="workspace-brand">
           <Logo compact />
