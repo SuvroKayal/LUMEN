@@ -178,7 +178,7 @@
   background: var(--button-primary-bg);
   border-color: var(--button-primary-border);
 }
-.sidebar-section a svg:last-child { margin-left: auto; }
+.sidebar-section a svg:not(:first-child) { margin-left: auto; }
 .sidebar-bottom { margin-top: auto; }
 .demo-callout {
   display: flex;

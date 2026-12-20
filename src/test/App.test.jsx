@@ -312,8 +312,8 @@ describe('LUMEN Platform — Phase B', () => {
       expect(screen.getByText('Actual output')).toBeInTheDocument();
     });
 
-    // Launch Guided Mode
-    await user.click(screen.getByRole('button', { name: /Guided Mode/i }));
+    // Launch Instructor via consolidated "Teach me" action (defaults to Guided Mode)
+    await user.click(screen.getByRole('button', { name: /Teach me/i }));
     expect(screen.getByText(/LUMEN Instructor • Guided Mode/i)).toBeInTheDocument();
     expect(screen.getByText(/Introduction — Full Adder/i)).toBeInTheDocument();
 
@@ -330,7 +330,8 @@ describe('LUMEN Platform — Phase B', () => {
     expect(screen.queryByText(/LUMEN Instructor • Guided Mode/i)).not.toBeInTheDocument();
     expect(container.querySelector('.diagram-card')).toHaveAttribute('data-highlighted-gate', '');
 
-    // Launch Interactive Mode
+    // Launch Teach me and switch to Interactive Mode
+    await user.click(screen.getByRole('button', { name: /Teach me/i }));
     await user.click(screen.getByRole('button', { name: /Interactive Mode/i }));
     expect(screen.getByText(/LUMEN Instructor • Interactive Mode/i)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Start First Operation/i }));

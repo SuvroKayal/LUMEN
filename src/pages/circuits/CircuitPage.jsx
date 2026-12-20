@@ -192,6 +192,7 @@ export default function CircuitPage() {
           isPaused={instructor.isPaused}
           voiceEnabled={instructor.voiceEnabled}
           onToggleVoice={() => instructor.setVoiceEnabled((v) => !v)}
+          onSwitchMode={instructor.startInstructor}
           onPause={() => instructor.setIsPaused(true)}
           onResume={() => instructor.setIsPaused(false)}
           onReplay={instructor.resetLessonProgress}
@@ -223,6 +224,16 @@ export default function CircuitPage() {
             onToggleNibbleBit={toggleNibbleBit}
             onCycleOperation={cycleOperation}
           />
+          <StepLearningPanel
+            operationMap={operationMap}
+            stepIndex={stepIndex}
+            onStartOrNext={() =>
+              setStepIndex((i) => (i < 0 ? 0 : Math.min(operationMap.length - 1, i + 1)))
+            }
+            onPrev={() => setStepIndex((i) => Math.max(0, i - 1))}
+            onReplay={() => setStepIndex(0)}
+            onReset={() => setStepIndex(-1)}
+          />
         </section>
 
         <PredictionResultStrip
@@ -237,17 +248,6 @@ export default function CircuitPage() {
           askWhyLoading={askWhyLoading}
           askWhyResult={askWhyResult}
           askWhyHistory={askWhyHistory}
-        />
-
-        <StepLearningPanel
-          operationMap={operationMap}
-          stepIndex={stepIndex}
-          onStartOrNext={() =>
-            setStepIndex((i) => (i < 0 ? 0 : Math.min(operationMap.length - 1, i + 1)))
-          }
-          onPrev={() => setStepIndex((i) => Math.max(0, i - 1))}
-          onReplay={() => setStepIndex(0)}
-          onReset={() => setStepIndex(-1)}
         />
 
         <CircuitLearningTabs
