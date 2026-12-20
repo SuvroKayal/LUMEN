@@ -23,13 +23,179 @@ from app.services.simulation_service import run_simulation
 
 
 def _to_spoken_script(text: str) -> str:
-    """Convert display text into a cleaner, natural spoken script without raw IDs, JSON, or underscores."""
+    """Prepare display text for speech without mutating technical wording into garbled placeholders."""
     cleaned = re.sub(r"[{}[\]]", "", str(text or ""))
-    cleaned = re.sub(r"\b[a-z]+-[a-z0-9-]+\b", "that gate", cleaned, flags=re.IGNORECASE)
-    cleaned = re.sub(r"\b([a-zA-Z]+)_([a-zA-Z0-9_]+)\b", r"\1 \2", cleaned)
-    cleaned = re.sub(r"([a-zA-Z0-9]+)\s*=\s*([a-zA-Z0-9]+)", r"\1 is \2", cleaned)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
-    return cleaned or "Let's walk through this circuit together."
+    return cleaned or "Live AI explanation is unavailable right now. Please try Step mode or check the verified outputs."
+
+
+def _format_verified_summary(surface: str, verified_facts: dict[str, Any]) -> str:
+    if surface == "study":
+        outputs = verified_facts.get("outputs") or {}
+        label_map = {
+            "y": "output Y",
+            "sum": "Sum",
+            "cout": "Carry-out",
+            "carryOut": "Carry-out",
+            "difference": "Difference",
+            "bout": "Borrow-out",
+            "borrow": "Borrow",
+            "result": "Result",
+            "flag": "status flag",
+        }
+        parts = [f"{label_map[k]} is {v}" for k, v in outputs.items() if k in label_map]
+        return ", ".join(parts)
+    if surface == "builder":
+        probes = verified_facts.get("probeOutputs") or {}
+        parts = [
+            f"{info.get('label') or 'Probe'} is {info.get('value')}"
+            for info in probes.values()
+            if isinstance(info, dict)
+        ]
+        return ", ".join(parts)
+    return ""
+
+
+def _build_offline_authored_response(
+    payload: TutorTurnRequest,
+    circuit_meta: dict[str, Any] | None,
+    verified_facts: dict[str, Any],
+    fallback_reason: str | None,
+) -> tuple[str, str, list[TutorAction], str]:
+    """Produce honest, authored offline guidance or explicit unavailability without raw field dumps."""
+    q = (payload.question or "").strip().lower()
+    verified_summary = _format_verified_summary(payload.surface, verified_facts)
+    outputs_clause = f" Verified outputs: {verified_summary}." if verified_summary else ""
+    actions: list[TutorAction] = []
+
+    def _add(raw: dict[str, Any]) -> None:
+        validated = validate_tutor_action(raw, payload.surface)
+        if validated is not None:
+            actions.append(validated)
+
+    # Recognized deterministic intents we can helpfully map offline (never claim already executed!)
+    if payload.surface == "study" and any(k in q for k in ("truth table", "all combinations", "table")):
+        display = (
+            "Live AI explanation is unavailable right now, but you can inspect every input combination in the Truth Table."
+            f"{outputs_clause}"
+        )
+        _add({
+            "type": "openTab",
+            "payload": {"tab": "truth-table"},
+            "label": "Open Truth Table",
+            "reason": "Inspect all verified input/output combinations.",
+        })
+        return display, _to_spoken_script(display), actions, "Select Open Truth Table below when you are ready."
+
+    if payload.surface == "study" and any(k in q for k in ("step", "walk", "trace", "highlight", "stage")):
+        display = (
+            "Live AI explanation is unavailable right now, so I can guide you using Step mode instead."
+            f"{outputs_clause}"
+        )
+        _add({
+            "type": "highlightStep",
+            "payload": {"stepIndex": 0},
+            "label": "Start Step mode",
+            "reason": "Walk through the verified circuit stages one step at a time.",
+        })
+        return display, _to_spoken_script(display), actions, "Use Start Step mode below to inspect the first stage."
+
+    if payload.surface == "study" and any(k in q for k in ("theory", "rule", "formula", "principle", "equation")):
+        principle = (circuit_meta or {}).get("principle") or ""
+        display = (
+            f"Live AI explanation is unavailable right now.{outputs_clause} "
+            f"{principle} You can also open the Theory tab for the reference summary."
+        ).strip()
+        _add({
+            "type": "openTab",
+            "payload": {"tab": "theory"},
+            "label": "Open Theory tab",
+            "reason": "Read the authored circuit principle and rule.",
+        })
+        return display, _to_spoken_script(display), actions, "Select Open Theory tab to review the full explanation."
+
+    if payload.surface == "study" and any(k in q for k in ("challenge", "quiz", "practice", "test me")):
+        display = (
+            "Live AI explanation is unavailable right now, but deterministic practice challenges remain available."
+            f"{outputs_clause}"
+        )
+        _add({
+            "type": "openTab",
+            "payload": {"tab": "challenges"},
+            "label": "Open Challenges",
+            "reason": "Practice with verified deterministic checks.",
+        })
+        return display, _to_spoken_script(display), actions, "Select Open Challenges below to try a practice problem."
+
+    if payload.surface in ("study", "builder") and any(k in q for k in ("re-run", "rerun", "simulate", "run again")):
+        display = (
+            "Live AI explanation is unavailable right now. You can re-run the deterministic simulation to confirm the latest verified outputs."
+            f"{outputs_clause}"
+        )
+        _add({
+            "type": "run",
+            "payload": {"reason": "Re-verify deterministic outputs"},
+            "label": "Re-run simulation",
+            "reason": "Refresh verified outputs from the simulator.",
+        })
+        return display, _to_spoken_script(display), actions, "Select Re-run simulation below to update outputs."
+
+    # General offline honesty: never fabricate explanations for arbitrary/unknown questions
+    if payload.studentAnswer:
+        display = (
+            "Live AI explanation is unavailable right now, so I cannot evaluate your reasoning offline."
+            f"{outputs_clause} Compare your answer directly against the verified outputs, or try Step mode to check each stage."
+        )
+    elif payload.question:
+        principle = (circuit_meta or {}).get("principle") if payload.surface == "study" else ""
+        if principle and any(
+            k in q
+            for k in (
+                "why is",
+                "why does",
+                "this output",
+                "this circuit",
+                "output",
+                "sum",
+                "carry",
+                "borrow",
+                "difference",
+                "mux",
+                "select",
+                "adder",
+                "subtractor",
+                "arithmetic",
+            )
+        ):
+            display = (
+                f"Live AI explanation is unavailable right now.{outputs_clause} "
+                f"{principle} Try Step mode or the Truth Table to verify this state."
+            )
+        else:
+            display = (
+                "Live AI explanation is unavailable right now, so I cannot answer that question offline."
+                f"{outputs_clause} Try Step mode to inspect the circuit stage by stage."
+            )
+    else:
+        display = (
+            "Live AI explanation is unavailable right now."
+            f"{outputs_clause} Try Step mode to inspect each verified stage."
+        )
+
+    if payload.surface in ("study", "builder") and (verified_facts.get("operationCount") or 0) > 0:
+        _add({
+            "type": "highlightStep",
+            "payload": {"stepIndex": 0},
+            "label": "Try Step mode",
+            "reason": "Inspect the verified stages step by step while AI is offline.",
+        })
+
+    follow_up = (
+        "Would you like to open Step mode or check the Truth Table while AI is offline?"
+        if payload.surface == "study"
+        else "Would you like to inspect the circuit in Step mode while AI is offline?"
+    )
+    return display, _to_spoken_script(display), actions, follow_up
 
 
 def validate_tutor_action(raw: dict[str, Any], surface: str) -> TutorAction | None:
@@ -437,13 +603,27 @@ async def run_tutor_turn(payload: TutorTurnRequest, student_id: str | None) -> T
         explain_payload["adaptiveContext"] = adaptive_ctx
 
     ai_out = explain_operation_with_ai(explain_payload)
-    display_text = ai_out["explanation"]
-    if payload.mode == "summary" and recommendations:
-        display_text = f"{display_text} Next step: {recommendations[0]}"
-    spoken_script = _to_spoken_script(display_text)
-    follow_up = ai_out["followUpQuestion"]
+    circuit_meta = CIRCUIT_BY_ID.get(payload.circuitId) if payload.surface == "study" and payload.circuitId else None
 
-    actions = _suggest_safe_actions(payload, verified_facts, follow_up, weak_concepts)
+    if ai_out["source"] == "deterministic-fallback":
+        display_text, spoken_script, actions, follow_up = _build_offline_authored_response(
+            payload,
+            circuit_meta,
+            verified_facts,
+            ai_out.get("fallbackReason"),
+        )
+        if payload.mode == "summary" and recommendations:
+            display_text = f"{display_text} Next step: {recommendations[0]}"
+            spoken_script = _to_spoken_script(display_text)
+        if payload.surface == "learning":
+            actions = _suggest_safe_actions(payload, verified_facts, follow_up, weak_concepts)
+    else:
+        display_text = ai_out["explanation"]
+        if payload.mode == "summary" and recommendations:
+            display_text = f"{display_text} Next step: {recommendations[0]}"
+        spoken_script = _to_spoken_script(display_text)
+        follow_up = ai_out["followUpQuestion"]
+        actions = _suggest_safe_actions(payload, verified_facts, follow_up, weak_concepts)
 
     # Strip large full arrays from response verifiedFacts to keep payload lean
     response_facts = {

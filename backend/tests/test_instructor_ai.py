@@ -44,7 +44,10 @@ def test_explain_endpoint_defaults_to_deterministic_fallback():
     body = res.json()
     assert body["source"] == "deterministic-fallback"
     assert body["provider"] == "deterministic"
-    assert "fa-xor1" in body["explanation"]
+    assert "fa-xor1" not in body["explanation"]
+    assert "unavailable" in body["explanation"].lower()
+    assert "Sum is 0" in body["explanation"]
+    assert "Carry-out is 1" in body["explanation"]
     # AI endpoint never returns or overrides circuit outputs
     assert "outputs" not in body
 

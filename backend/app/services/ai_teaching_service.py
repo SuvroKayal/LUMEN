@@ -23,53 +23,81 @@ class AITeachingProvider(Protocol):
 class DeterministicFallbackProvider:
     name = "deterministic"
 
-    def generate_explanation(self, payload: dict[str, Any]) -> dict[str, str]:
-        op = payload["operation"]
-        gate = op.get("gateType", "GATE")
-        expr = op.get("expression", "")
-        op_id = op.get("operationId", "op")
-        stage = op.get("stage") or "core"
-        level = payload.get("level", "standard")
-        inputs_str = ", ".join(f"{k}={v}" for k, v in (op.get("inputs") or {}).items())
-        output_str = ", ".join(f"{k}={v}" for k, v in (op.get("output") or {}).items())
+    _LABEL_MAP = {
+        "y": "output Y",
+        "sum": "Sum",
+        "cout": "Carry-out",
+        "carryOut": "Carry-out",
+        "difference": "Difference",
+        "bout": "Borrow-out",
+        "borrow": "Borrow",
+        "result": "Result",
+        "flag": "status flag",
+        "value": "output",
+        "a": "A",
+        "b": "B",
+        "cin": "Carry-in",
+        "bin": "Borrow-in",
+        "s0": "S0",
+        "s1": "S1",
+        "d0": "D0",
+        "d1": "D1",
+        "d2": "D2",
+        "d3": "D3",
+        "operation": "mode",
+        "selected": "selected channel",
+        "underflow": "underflow",
+        "twosComplement": "two's complement",
+    }
 
-        if level == "simplified":
-            explanation = (
-                f"In simple terms, {gate} ({op_id}) takes {inputs_str or 'no inputs'} and produces {output_str or '0'}. "
-                f"Rule check: {expr}."
-            )
-        elif level == "technical":
-            seq_note = " (clocked/sequential transition)" if op.get("sequential") else ""
-            explanation = (
-                f"Technical trace at {stage}{seq_note}: {gate} '{op_id}' evaluates [{inputs_str or 'none'}] "
-                f"producing [{output_str or 'none'}] under rule: {expr}."
+    @classmethod
+    def _format_human_outputs(cls, outputs: dict[str, Any]) -> str:
+        parts: list[str] = []
+        for k, v in (outputs or {}).items():
+            if isinstance(v, dict):
+                label = v.get("label") or "Probe"
+                val = v.get("value")
+                parts.append(f"{label} is {val}")
+            elif k in ("flagLabel", "twosComplement", "underflow"):
+                continue
+            elif k in cls._LABEL_MAP:
+                parts.append(f"{cls._LABEL_MAP[k]} is {v}")
+        return ", ".join(parts)
+
+    def generate_explanation(self, payload: dict[str, Any]) -> dict[str, str]:
+        circuit_name = str(payload.get("circuitName") or "this circuit").strip()
+        outputs = payload.get("outputs") or {}
+        readable_outputs = self._format_human_outputs(outputs)
+        question = str(payload.get("question") or "").strip()
+        student_answer = str(payload.get("studentAnswer") or "").strip()
+
+        parts: list[str] = [
+            f"Live AI explanation is unavailable right now for {circuit_name}."
+        ]
+        if readable_outputs:
+            parts.append(f"Verified simulation outputs: {readable_outputs}.")
+        if question:
+            parts.append(
+                "I cannot answer that question in full offline, so try Step mode or the Truth Table to inspect how each stage behaves."
             )
         else:
-            explanation = (
-                f"At {stage}, {gate} operation '{op_id}' evaluates {inputs_str or 'none'} to produce {output_str or 'none'} ({expr})."
+            parts.append(
+                "Use Step mode to walk through each stage, or open the Truth Table to verify every input combination."
+            )
+        if student_answer:
+            parts.append(
+                "I cannot grade free-form reasoning while offline—please compare your answer directly against the verified outputs above."
             )
 
         adaptive = payload.get("adaptiveContext") or {}
         repeated = adaptive.get("repeatedMistakes") or []
-        misc_note = (
-            f" Watch out for recurring pattern: {', '.join(repeated)}."
-            if repeated
-            else ""
-        )
-        question = str(payload.get("question") or "").strip()
-        question_note = f" Regarding your question ('{question}'): verify how {inputs_str} drives {output_str}." if question else ""
-        student_answer = str(payload.get("studentAnswer") or "").strip()
-        answer_note = (
-            f" Compare your answer ('{student_answer}') directly against the verified output ({output_str}); "
-            "do not assume correctness unless they match."
-            if student_answer
-            else ""
-        )
+        if repeated:
+            parts.append("Your recent history notes recurring errors on this topic, so double-check each stage carefully.")
 
         return {
-            "explanation": explanation + misc_note + question_note + answer_note,
-            "hint": f"Focus on how {gate} transforms {inputs_str} into {output_str}.",
-            "followUpQuestion": f"If one input to {op_id} flipped, how would {output_str} change?",
+            "explanation": " ".join(parts),
+            "hint": "Use Step mode to trace the verified inputs and outputs one stage at a time.",
+            "followUpQuestion": "Would you like to open Step mode or check the Truth Table for this state?",
         }
 
 
