@@ -16,6 +16,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import WorkspaceLayout from '../../layouts/WorkspaceLayout';
+import BuilderFlowCanvas from '../../components/builder/BuilderFlowCanvas';
 import BuilderInstructorPanel from '../../components/builder/BuilderInstructorPanel';
 import { useAuth } from '../../context/AuthContext';
 import { useTutor } from '../../context/TutorContext';
@@ -752,225 +753,41 @@ export default function CircuitBuilderPage() {
               )}
             </div>
 
-            <svg
-              className="builder-svg"
-              viewBox="0 0 820 660"
-              onMouseDown={(e) => {
-                if (e.target === e.currentTarget) {
-                  dragRef.current = {
-                    mode: 'pan',
-                    startX: e.clientX,
-                    startY: e.clientY,
-                    origX: pan.x,
-                    origY: pan.y,
-                  };
-                }
+            <BuilderFlowCanvas
+              graph={graph}
+              simResult={simResult}
+              selectedNodeId={selectedNodeId}
+              selectedWireId={selectedWireId}
+              activeStepNodeId={activeStepNodeId}
+              pendingWire={pendingWire}
+              onSelectNode={(id) => {
+                setSelectedNodeId(id);
+                if (id) setSelectedWireId(null);
               }}
-              onMouseMove={(e) => {
-                if (!dragRef.current) return;
-                if (dragRef.current.mode === 'pan') {
-                  setPan({
-                    x: Math.round(dragRef.current.origX + (e.clientX - dragRef.current.startX)),
-                    y: Math.round(dragRef.current.origY + (e.clientY - dragRef.current.startY)),
-                  });
-                  return;
-                }
-                const dx = (e.clientX - dragRef.current.startX) / zoom;
-                const dy = (e.clientY - dragRef.current.startY) / zoom;
-                if (dragRef.current.mode === 'node') {
-                  const targetId = dragRef.current.nodeId;
-                  setHistory((prev) => ({
-                    ...prev,
-                    present: {
-                      ...prev.present,
-                      nodes: prev.present.nodes.map((n) =>
-                        n.id === targetId
-                          ? { ...n, x: Math.round(dragRef.current.origX + dx), y: Math.round(dragRef.current.origY + dy) }
-                          : n
-                      ),
-                    },
-                  }));
-                }
+              onSelectWire={(id) => {
+                setSelectedWireId(id);
+                if (id) setSelectedNodeId(null);
               }}
-              onMouseUp={() => {
-                dragRef.current = null;
+              onNodesPositionChange={(nextNodes) => {
+                setHistory((prev) => ({
+                  ...prev,
+                  present: { ...prev.present, nodes: nextNodes },
+                }));
               }}
-            >
-              <defs>
-                <marker id="builder-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" />
-                </marker>
-              </defs>
-
-              <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
-                {/* Wires */}
-                {graph.wires.map((wire) => {
-                  const src = graph.nodes.find((n) => n.id === wire.fromNode);
-                  const dst = graph.nodes.find((n) => n.id === wire.toNode);
-                  if (!src || !dst) return null;
-                  const p1 = getPinPosition(src, wire.fromPin, 'output');
-                  const p2 = getPinPosition(dst, wire.toPin, 'input');
-                  const mx = (p1.x + p2.x) / 2;
-                  const d = `M ${p1.x} ${p1.y} C ${mx} ${p1.y}, ${mx} ${p2.y}, ${p2.x} ${p2.y}`;
-                  const isHigh = simResult.wireStates?.[wire.id] === 1;
-                  const isSelected = selectedWireId === wire.id;
-                  return (
-                    <path
-                      key={wire.id}
-                      d={d}
-                      data-wire-id={wire.id}
-                      className={`builder-wire ${isHigh ? 'is-high' : ''} ${isSelected ? 'is-selected' : ''}`}
-                      markerEnd="url(#builder-arrow)"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedWireId(wire.id);
-                        setSelectedNodeId(null);
-                      }}
-                    />
-                  );
-                })}
-
-                {/* Component Nodes */}
-                {graph.nodes.map((node) => {
-                  const spec = COMPONENT_REGISTRY[node.type];
-                  if (!spec) return null;
-                  const { width, height } = getNodeDimensions(spec);
-                  const isSelected = selectedNodeId === node.id || activeStepNodeId === node.id;
-                  const outMap = simResult.nodeOutputs?.[node.id] || {};
-                  const isSwitch = node.type === 'SWITCH' || node.type === 'CLOCK';
-                  const probeVal = node.type === 'PROBE' ? outMap.value ?? 0 : null;
-
-                  return (
-                    <g
-                      key={node.id}
-                      data-node-id={node.id}
-                      className={`builder-node ${isSelected ? 'is-selected' : ''}`}
-                      onMouseDown={(e) => {
-                        if (e.target.closest('[data-pin]')) return;
-                        setSelectedNodeId(node.id);
-                        setSelectedWireId(null);
-                        dragRef.current = {
-                          mode: 'node',
-                          nodeId: node.id,
-                          startX: e.clientX,
-                          startY: e.clientY,
-                          origX: node.x,
-                          origY: node.y,
-                        };
-                      }}
-                    >
-                      <rect x={node.x} y={node.y} width={width} height={height} className="builder-node-body" />
-                      <text x={node.x + width / 2} y={node.y + 18} textAnchor="middle" fill="var(--text-primary)" fontSize="12" fontWeight="700">
-                        {node.label || spec.label}
-                      </text>
-                      <text x={node.x + width / 2} y={node.y + 32} textAnchor="middle" fill="var(--text-muted)" fontSize="10" fontFamily="monospace">
-                        {node.type}
-                      </text>
-
-                      {isSwitch && (
-                        <g
-                          style={{ cursor: 'pointer' }}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleInputNode(node.id);
-                          }}
-                        >
-                          <rect
-                            x={node.x + width / 2 - 22}
-                            y={node.y + height - 24}
-                            width={44}
-                            height={18}
-                            rx={3}
-                            fill={node.config?.value === 1 ? 'var(--accent)' : 'var(--bg-secondary)'}
-                            stroke="var(--border-strong)"
-                          />
-                          <text
-                            x={node.x + width / 2}
-                            y={node.y + height - 11}
-                            textAnchor="middle"
-                            fontSize="11"
-                            fontWeight="700"
-                            fill={node.config?.value === 1 ? 'var(--accent-ink)' : 'var(--text-primary)'}
-                          >
-                            {node.config?.value === 1 ? '1 (HI)' : '0 (LO)'}
-                          </text>
-                        </g>
-                      )}
-
-                      {node.type === 'PROBE' && (
-                        <g>
-                          <circle
-                            cx={node.x + width / 2}
-                            cy={node.y + height - 15}
-                            r={9}
-                            fill={probeVal === 1 ? 'var(--accent)' : 'var(--bg-secondary)'}
-                            stroke="var(--border-strong)"
-                          />
-                          <text
-                            x={node.x + width / 2}
-                            y={node.y + height - 11}
-                            textAnchor="middle"
-                            fontSize="10"
-                            fontWeight="700"
-                            fill={probeVal === 1 ? 'var(--accent-ink)' : 'var(--text-primary)'}
-                          >
-                            {probeVal}
-                          </text>
-                        </g>
-                      )}
-
-                      {/* Input Pins */}
-                      {spec.inputs.map((pin) => {
-                        const pos = getPinPosition(node, pin, 'input');
-                        return (
-                          <g key={`in-${pin}`} data-pin="input">
-                            <circle
-                              cx={pos.x}
-                              cy={pos.y}
-                              r={6}
-                              className="builder-pin"
-                              aria-label={`Input ${node.id}.${pin}`}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleInputPinClick(node.id, pin);
-                              }}
-                            />
-                            <text x={pos.x + 10} y={pos.y + 4} fontSize="10" fill="var(--text-secondary)" fontFamily="monospace">
-                              {pin}
-                            </text>
-                          </g>
-                        );
-                      })}
-
-                      {/* Output Pins */}
-                      {spec.outputs.map((pin) => {
-                        const pos = getPinPosition(node, pin, 'output');
-                        const isHigh = outMap[pin] === 1;
-                        const isPending = pendingWire?.fromNode === node.id && pendingWire?.fromPin === pin;
-                        return (
-                          <g key={`out-${pin}`} data-pin="output">
-                            <circle
-                              cx={pos.x}
-                              cy={pos.y}
-                              r={6}
-                              className={`builder-pin ${isHigh ? 'is-high' : ''} ${isPending ? 'is-pending' : ''}`}
-                              aria-label={`Output ${node.id}.${pin}`}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleOutputPinClick(node.id, pin);
-                              }}
-                            />
-                            <text x={pos.x - 10} y={pos.y + 4} textAnchor="end" fontSize="10" fill="var(--text-secondary)" fontFamily="monospace">
-                              {pin}
-                            </text>
-                          </g>
-                        );
-                      })}
-                    </g>
-                  );
-                })}
-              </g>
-            </svg>
+              onConnectValidated={({ fromNode, fromPin, toNode, toPin }) => {
+                const wireId = `w_${Date.now().toString(36).slice(-4)}_${graph.wires.length + 1}`;
+                commitGraph({
+                  ...graph,
+                  wires: [...graph.wires, { id: wireId, fromNode, fromPin, toNode, toPin }],
+                });
+                setPendingWire(null);
+                setWireError(null);
+              }}
+              onConnectionInvalid={(reason) => setWireError(reason)}
+              onToggleInput={toggleInputNode}
+              onOutputPinClick={handleOutputPinClick}
+              onInputPinClick={handleInputPinClick}
+            />
           </section>
 
           {/* Right Inspector */}

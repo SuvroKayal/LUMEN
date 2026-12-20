@@ -214,6 +214,143 @@
   width: 100%;
 }
 
+/* React Flow Interaction Layer (Sprint E1) */
+.builder-rf-container {
+  width: 100%;
+  height: 660px;
+  flex: 1;
+}
+
+.builder-rf-node {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--gate-fill);
+  border: 1.5px solid var(--gate-stroke);
+  border-radius: 4px;
+  color: var(--text-primary);
+}
+
+.builder-rf-node.is-gate {
+  background: transparent;
+  border-color: transparent;
+}
+
+.builder-rf-node.is-selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-glow);
+}
+
+.builder-rf-node.is-gate.is-selected {
+  background: rgba(185, 241, 47, 0.08);
+  border-color: var(--accent);
+}
+
+.builder-rf-gate-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.builder-rf-gate-caption {
+  font-size: 10px;
+  color: var(--text-secondary);
+  line-height: 1;
+  margin-top: -2px;
+}
+
+.builder-rf-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  text-align: center;
+}
+
+.builder-rf-block-title {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.builder-rf-block-type {
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.builder-rf-toggle {
+  min-width: 52px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.builder-rf-toggle.is-high {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.builder-rf-probe {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.builder-rf-probe.is-high {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* Minimum 24x24 CSS px hit target with ~8px visible centered pin dot */
+.react-flow__handle.builder-rf-handle {
+  width: 24px;
+  height: 24px;
+  background: transparent;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: crosshair;
+}
+
+.react-flow__handle.builder-rf-handle::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg-primary);
+  border: 1.8px solid var(--text-primary);
+  transition: transform 0.12s ease, background-color 0.12s ease;
+}
+
+.react-flow__handle.builder-rf-handle.is-high::after,
+.react-flow__handle.builder-rf-handle.is-pending::after {
+  background: var(--accent);
+  border-color: var(--accent-ink);
+  transform: scale(1.25);
+}
+
+.react-flow__handle.builder-rf-handle.connectingto::after {
+  transform: scale(1.4);
+}
+
 @media (max-width: 1120px) {
   .builder-workspace-grid {
     grid-template-columns: 1fr;

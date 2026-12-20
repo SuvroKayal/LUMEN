@@ -31,11 +31,29 @@ export default function LogicGate({
           d="M 0 0 H 24 A 20 20 0 0 1 24 40 H 0 Z"
         />
       )}
+      {type === 'NAND' && (
+        <>
+          <path
+            className="svg-gate-body"
+            d="M 0 0 H 24 A 20 20 0 0 1 24 40 H 0 Z"
+          />
+          <circle className="svg-gate-body" cx="48" cy="20" r="4" />
+        </>
+      )}
       {type === 'OR' && (
         <path
           className="svg-gate-body"
           d="M 0 0 Q 14 20 0 40 H 22 Q 42 40 50 20 Q 42 0 22 0 Z"
         />
+      )}
+      {type === 'NOR' && (
+        <>
+          <path
+            className="svg-gate-body"
+            d="M 0 0 Q 14 20 0 40 H 22 Q 42 40 50 20 Q 42 0 22 0 Z"
+          />
+          <circle className="svg-gate-body" cx="54" cy="20" r="4" />
+        </>
       )}
       {type === 'XOR' && (
         <>
@@ -46,6 +64,16 @@ export default function LogicGate({
           />
         </>
       )}
+      {type === 'XNOR' && (
+        <>
+          <path className="svg-wire" d="M -6 2 Q 8 20 -6 38" />
+          <path
+            className="svg-gate-body"
+            d="M 0 0 Q 14 20 0 40 H 22 Q 42 40 50 20 Q 42 0 22 0 Z"
+          />
+          <circle className="svg-gate-body" cx="54" cy="20" r="4" />
+        </>
+      )}
       {type === 'NOT' && (
         <>
           <polygon className="svg-gate-body" points="0,0 24,14 0,28" />
@@ -53,7 +81,7 @@ export default function LogicGate({
         </>
       )}
       {label && type !== 'NOT' && (
-        <text x={type === 'AND' ? 20 : 25} y="24" textAnchor="middle" className="svg-gate-label">
+        <text x={type === 'AND' || type === 'NAND' ? 20 : 25} y="24" textAnchor="middle" className="svg-gate-label">
           {label}
         </text>
       )}
