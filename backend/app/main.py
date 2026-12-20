@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request

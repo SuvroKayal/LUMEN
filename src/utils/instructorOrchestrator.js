@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 function formatSignals(obj) {
   if (!obj || typeof obj !== 'object') return '—';
   return Object.entries(obj)
