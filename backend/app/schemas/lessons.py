@@ -20,6 +20,7 @@ class LessonCheckQuestion(BaseModel):
     prompt: str = Field(min_length=3, max_length=300)
     hint: str | None = Field(default=None, max_length=300)
     targetField: str | None = Field(default=None, max_length=32)
+    correctionMessage: str | None = Field(default=None, max_length=400)
 
 
 class LessonBeat(BaseModel):
@@ -50,6 +51,7 @@ class LessonDefinition(BaseModel):
     circuitId: str
     description: str = Field(min_length=5, max_length=500)
     initialInputs: dict[str, Any]
+    reviewStatus: Literal["pending-review", "approved"] = "pending-review"
     beats: list[LessonBeat] = Field(min_length=1)
 
     @model_validator(mode="after")

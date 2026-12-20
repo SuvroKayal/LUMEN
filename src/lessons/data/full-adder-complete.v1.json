@@ -1,0 +1,144 @@
+{
+  "lessonId": "full-adder-complete",
+  "version": "1.0.0",
+  "title": "Understanding the Full Adder",
+  "circuitId": "full-adder",
+  "description": "Step-by-step walkthrough of how a 1-bit Full Adder adds A, B, and Carry-in to produce Sum and Carry-out, with a second carry-in prediction check.",
+  "reviewStatus": "pending-review",
+  "initialInputs": {
+    "a": 1,
+    "b": 1,
+    "cin": 0
+  },
+  "beats": [
+    {
+      "id": "purpose-intro",
+      "say": "A full adder adds three single bits at once: two data bits, A and B, plus an incoming carry from a previous column. Together, those three bits can total anywhere from 0 to 3, so we need two outputs: Sum for the current bit place and Carry-out for the next place.",
+      "do": [],
+      "pause": {
+        "mode": "after-speech",
+        "ms": 600
+      },
+      "factRefs": ["inputs.a", "inputs.b", "inputs.cin"]
+    },
+    {
+      "id": "set-initial-inputs",
+      "say": "Let's start with A at 1, B at 1, and carry-in at 0. We'll load those inputs and trace why adding two ones overflows the single bit place.",
+      "do": [
+        {
+          "type": "setInputs",
+          "payload": {
+            "inputs": { "a": 1, "b": 1, "cin": 0 }
+          },
+          "label": "Load A=1, B=1, Cin=0",
+          "reason": "Set the first teaching example."
+        }
+      ],
+      "pause": {
+        "mode": "after-speech",
+        "ms": 500
+      },
+      "factRefs": ["inputs.a", "inputs.b", "inputs.cin"]
+    },
+    {
+      "id": "first-xor-stage",
+      "say": "The first exclusive-OR gate compares A and B. It outputs 1 only when the two bits are different. Because both A and B are 1 right now, their partial sum is 0.",
+      "do": [
+        {
+          "type": "highlightStep",
+          "payload": { "stepIndex": 0 },
+          "label": "Highlight first XOR stage",
+          "reason": "Show the partial sum of A and B."
+        }
+      ],
+      "factRefs": ["inputs.a", "inputs.b", "gates.xor1"]
+    },
+    {
+      "id": "first-and-stage",
+      "say": "When both A and B are 1, their total is 2 in decimal, which does not fit in a single binary digit. The first AND gate spots that exact overflow and sends a carry signal of 1 forward.",
+      "do": [
+        {
+          "type": "highlightStep",
+          "payload": { "stepIndex": 1 },
+          "label": "Highlight carry AND stage",
+          "reason": "Show how A and B generate a carry together."
+        }
+      ],
+      "factRefs": ["inputs.a", "inputs.b", "gates.and1"]
+    },
+    {
+      "id": "second-xor-stage",
+      "say": "Next, the second exclusive-OR gate combines that partial sum with carry-in. With the partial sum at 0 and carry-in at 0, the final Sum bit stays 0.",
+      "do": [
+        {
+          "type": "highlightStep",
+          "payload": { "stepIndex": 2 },
+          "label": "Highlight second XOR stage",
+          "reason": "Show how carry-in updates the final Sum."
+        }
+      ],
+      "factRefs": ["gates.xor1", "inputs.cin", "outputs.sum"]
+    },
+    {
+      "id": "second-and-stage",
+      "say": "The second AND gate checks whether the partial sum and carry-in create a carry together. Because both are 0 here, this branch outputs 0.",
+      "do": [
+        {
+          "type": "highlightStep",
+          "payload": { "stepIndex": 3 },
+          "label": "Highlight incoming-carry AND stage",
+          "reason": "Show the second carry-generation path."
+        }
+      ],
+      "factRefs": ["gates.xor1", "inputs.cin", "gates.and2"]
+    },
+    {
+      "id": "final-or-stage",
+      "say": "Finally, the OR gate combines both carry branches. If either branch produces a 1, Carry-out becomes 1. Here we get 1 OR 0, so Carry-out is 1.",
+      "do": [
+        {
+          "type": "highlightStep",
+          "payload": { "stepIndex": 4 },
+          "label": "Highlight final OR stage",
+          "reason": "Combine both carry branches into Carry-out."
+        }
+      ],
+      "factRefs": ["gates.and1", "gates.and2", "outputs.cout"]
+    },
+    {
+      "id": "verified-first-result",
+      "say": "Put the two outputs together with Carry-out first: you get binary 10, which equals decimal 2. That matches 1 plus 1 plus 0. Sum is 0 and Carry-out is 1.",
+      "do": [
+        {
+          "type": "run",
+          "payload": { "reason": "Verify final outputs for A=1, B=1, Cin=0" },
+          "label": "Verify result",
+          "reason": "Confirm deterministic Sum and Carry-out."
+        }
+      ],
+      "factRefs": ["outputs.sum", "outputs.cout"]
+    },
+    {
+      "id": "predict-with-carry-in",
+      "say": "Now try a second case with carry-in turned on. If A is 1, B is 1, and carry-in changes to 1, what will Sum and Carry-out be? Remember you are adding three ones.",
+      "do": [
+        {
+          "type": "askPrediction",
+          "payload": {
+            "prompt": "With A = 1, B = 1, and Cin = 1, what are Sum and Carry-out?",
+            "targetPin": "sum"
+          },
+          "label": "Predict with carry-in",
+          "reason": "Check how incoming carry changes the total from decimal 2 to decimal 3."
+        }
+      ],
+      "checkQuestion": {
+        "prompt": "With A = 1, B = 1, and Cin = 1, what are Sum and Carry-out?",
+        "hint": "Adding three ones gives decimal 3, which is binary 11.",
+        "targetField": "sum",
+        "correctionMessage": "Not quite. With A = 1, B = 1, and Cin = 1, the total is decimal 3 (binary 11), so Sum is 1 and Carry-out is 1."
+      },
+      "factRefs": ["inputs.a", "inputs.b", "inputs.cin", "outputs.sum", "outputs.cout"]
+    }
+  ]
+}
