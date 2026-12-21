@@ -11,17 +11,27 @@ Thank you for your interest in contributing to LUMEN.
 
 ## Local Setup (Windows PowerShell)
 
-1. Install **Python 3.12**, **Node.js 22** (18+), and **Git**.
-2. Backend virtual environment:
+1. Install **Python 3.12** (recommended), **Node.js 22** (18+) and npm, and **Git**.
+2. Backend virtual environment and dependencies (from the repository root):
    ```powershell
-   python -m venv backend\.venv
-   backend\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
+   cd backend
+   python -m venv .venv
+   .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
    ```
-3. Frontend dependencies:
+   *(Skip `python -m venv .venv` if `backend\.venv` already exists.)*
+3. Frontend dependencies (from the repository root):
    ```powershell
    npm install
    ```
-4. Copy `.env.example` to `backend\.env` and configure only the optional integrations you need.
+4. Copy `.env.example` to `backend\.env` and configure only the integrations you need (never commit `backend\.env`).
+5. Start the backend (`http://127.0.0.1:8000`) from `backend\`:
+   ```powershell
+   .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+   ```
+6. Start the frontend (`http://localhost:3000`) from the repository root:
+   ```powershell
+   npm run dev
+   ```
 
 ## Branching & Pull Requests
 

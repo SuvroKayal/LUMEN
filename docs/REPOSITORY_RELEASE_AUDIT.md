@@ -1,5 +1,7 @@
 # LUMEN — Repository Release Audit (Public Open-Source Readiness)
 
+> **Historical Snapshot Note:** This audit reflects repository state on `2026-12-20` (`sprint-a-natural-teaching`, `83ffed0`). The root `LICENSE` file has since been updated to `Copyright 2026 Suvro Kayal` (Apache License 2.0), and no `NOTICE` file is currently present. See [README.md](../README.md) and [requirements.md](../requirements.md) for current verification status.
+
 **Audit Date:** 2026-12-20
 **Branch:** `sprint-a-natural-teaching` (HEAD: `83ffed0`)
 **Target Visibility:** Public (NOT changed during this audit)
