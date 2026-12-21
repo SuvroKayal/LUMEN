@@ -14,7 +14,6 @@ import { circuits, getCircuit } from '../../data';
 import { defaultInputs } from '../../circuitEngine';
 import { useCircuitSimulation } from '../../hooks/useCircuitSimulation';
 import { useInstructorLesson } from '../../hooks/useInstructorLesson';
-import { useTutor } from '../../context/TutorContext';
 import { askWhyApi, isFallbackEligibleError } from '../../services/api';
 import { stopSpeech } from '../../utils/voiceEngine';
 import { buildCircuitShareUrl } from '../../utils/circuitUrlParams';
@@ -39,7 +38,6 @@ export default function CircuitPage() {
   } = useCircuitSimulation(circuit, circuitId);
 
   const instructor = useInstructorLesson(circuit, result);
-  const tutor = useTutor();
 
   const [prediction, setPrediction] = useState({});
   const [predictionStatus, setPredictionStatus] = useState(null);
@@ -169,60 +167,6 @@ export default function CircuitPage() {
     instructor.activeOperation ||
     (stepIndex >= 0 && stepIndex < operationMap.length ? operationMap[stepIndex] : null);
 
-  useEffect(() => {
-    if (!tutor || !circuit) return undefined;
-    return tutor.registerSurface(
-      'study',
-      () => ({
-        circuitId: circuit.id,
-        circuitName: circuit.name,
-        inputs,
-        stepIndex: stepIndex >= 0 ? stepIndex : undefined,
-        selectedOperationId: highlightedOperation?.operationId || undefined,
-      }),
-      {
-        setInputs: (p) => {
-          applyInputs({ ...inputs, ...(p?.inputs || {}) });
-        },
-        run: () => {
-          executeSimulation(inputs, undefined);
-        },
-        highlightStep: (p) => {
-          if (Number.isInteger(p?.stepIndex) && p.stepIndex >= 0 && p.stepIndex < operationMap.length) {
-            setStepIndex(p.stepIndex);
-          } else if (p?.operationId) {
-            const idx = operationMap.findIndex((op) => op.operationId === p.operationId);
-            if (idx >= 0) setStepIndex(idx);
-          }
-        },
-        openTab: (p) => {
-          if (p?.tab) setActiveTab(p.tab);
-        },
-        goToCircuit: (p) => {
-          if (p?.circuitId) navigate(`/app/circuit/${p.circuitId}`);
-        },
-        askPrediction: (p) => {
-          if (p?.prompt) {
-            setPredictionStatus({
-              matched: false,
-              message: `Prediction prompt: ${p.prompt}`,
-            });
-          }
-        },
-      }
-    );
-  }, [
-    tutor,
-    circuit,
-    inputs,
-    stepIndex,
-    highlightedOperation,
-    operationMap,
-    applyInputs,
-    executeSimulation,
-    navigate,
-  ]);
-
   return (
     <WorkspaceLayout>
       <main className="simulator-page">
@@ -248,7 +192,6 @@ export default function CircuitPage() {
           isPaused={instructor.isPaused}
           voiceEnabled={instructor.voiceEnabled}
           onToggleVoice={() => instructor.setVoiceEnabled((v) => !v)}
-          onSwitchMode={instructor.startInstructor}
           onPause={() => instructor.setIsPaused(true)}
           onResume={() => instructor.setIsPaused(false)}
           onReplay={instructor.resetLessonProgress}
@@ -280,16 +223,6 @@ export default function CircuitPage() {
             onToggleNibbleBit={toggleNibbleBit}
             onCycleOperation={cycleOperation}
           />
-          <StepLearningPanel
-            operationMap={operationMap}
-            stepIndex={stepIndex}
-            onStartOrNext={() =>
-              setStepIndex((i) => (i < 0 ? 0 : Math.min(operationMap.length - 1, i + 1)))
-            }
-            onPrev={() => setStepIndex((i) => Math.max(0, i - 1))}
-            onReplay={() => setStepIndex(0)}
-            onReset={() => setStepIndex(-1)}
-          />
         </section>
 
         <PredictionResultStrip
@@ -304,6 +237,17 @@ export default function CircuitPage() {
           askWhyLoading={askWhyLoading}
           askWhyResult={askWhyResult}
           askWhyHistory={askWhyHistory}
+        />
+
+        <StepLearningPanel
+          operationMap={operationMap}
+          stepIndex={stepIndex}
+          onStartOrNext={() =>
+            setStepIndex((i) => (i < 0 ? 0 : Math.min(operationMap.length - 1, i + 1)))
+          }
+          onPrev={() => setStepIndex((i) => Math.max(0, i - 1))}
+          onReplay={() => setStepIndex(0)}
+          onReset={() => setStepIndex(-1)}
         />
 
         <CircuitLearningTabs

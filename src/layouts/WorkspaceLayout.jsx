@@ -10,20 +10,16 @@ import {
   LogOut,
   Menu,
   Send,
-  Sparkles,
   User,
   X,
 } from 'lucide-react';
 import Logo from '../components/common/Logo';
 import ThemeToggle from '../components/common/ThemeToggle';
-import TutorDock from '../components/tutor/TutorDock';
 import { useAuth } from '../context/AuthContext';
-import { useTutor } from '../context/TutorContext';
 
 export default function WorkspaceLayout({ children }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user, authConfigured, logout } = useAuth();
-  const tutor = useTutor();
   const navigate = useNavigate();
   const [readingMode, setReadingMode] = useState(() => {
     try {
@@ -50,10 +46,7 @@ export default function WorkspaceLayout({ children }) {
   ];
 
   return (
-    <div
-      className={['workspace-shell', tutor?.open && 'has-tutor-open'].filter(Boolean).join(' ')}
-      data-reading-mode={readingMode ? 'true' : 'false'}
-    >
+    <div className="workspace-shell" data-reading-mode={readingMode ? 'true' : 'false'}>
       <aside className={['workspace-sidebar', mobileOpen && 'mobile-open'].filter(Boolean).join(' ')}>
         <div className="workspace-brand">
           <Logo compact />
@@ -143,18 +136,6 @@ export default function WorkspaceLayout({ children }) {
               <BookOpenCheck size={16} />
               <span>{readingMode ? 'Reading' : 'Focus'}</span>
             </button>
-            {tutor && (
-              <button
-                type="button"
-                className={`theme-button ${tutor.open ? 'is-active' : ''}`}
-                onClick={() => tutor.setOpen((v) => !v)}
-                aria-pressed={tutor.open}
-                aria-label="Toggle unified tutor"
-              >
-                <Sparkles size={16} />
-                <span>Tutor</span>
-              </button>
-            )}
             <ThemeToggle />
             <Link to="/" aria-label="Back to public site">
               <Globe2 size={18} />
@@ -163,7 +144,6 @@ export default function WorkspaceLayout({ children }) {
         </header>
         {children}
       </div>
-      <TutorDock />
     </div>
   );
 }

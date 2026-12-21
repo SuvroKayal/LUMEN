@@ -137,6 +137,9 @@ export default function LibraryPage() {
           <article className="overview-stat-card">
             <span className="overview-stat-label mono">OVERALL PROGRESS</span>
             <strong className="overview-stat-value">{summary.completionPercentage}%</strong>
+            <div className="overview-progress-bar" aria-hidden="true">
+              <span style={{ width: `${summary.completionPercentage}%` }} />
+            </div>
             <span className="overview-stat-note">Based on visited circuits &amp; solved challenges</span>
           </article>
           <article className="overview-stat-card">

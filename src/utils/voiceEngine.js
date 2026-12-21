@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: Apache-2.0
 let activeAudio = null;
 let activeAudioUrl = null;
 
@@ -81,30 +80,7 @@ export function resumeAudio() {
   }
 }
 
-export const SPEECH_RATES = [0.9, 1, 1.25];
-
-export function getAvailableVoices({ lang = 'en' } = {}) {
-  if (!isVoiceSupported() || typeof window.speechSynthesis.getVoices !== 'function') return [];
-  try {
-    const voices = window.speechSynthesis.getVoices() || [];
-    const filtered = voices.filter((v) => !lang || String(v.lang || '').toLowerCase().startsWith(lang.toLowerCase()));
-    return filtered.length > 0 ? filtered : voices;
-  } catch {
-    return [];
-  }
-}
-
-export function getDefaultVoice(voices = getAvailableVoices()) {
-  if (!Array.isArray(voices) || voices.length === 0) return null;
-  return (
-    voices.find((v) => v.default && String(v.lang || '').toLowerCase().startsWith('en')) ||
-    voices.find((v) => /natural|google|aria|jenny|samantha/i.test(v.name || '')) ||
-    voices.find((v) => v.localService) ||
-    voices[0]
-  );
-}
-
-export function playAudioBlob(blob, { playbackRate = 1, onStart, onPause, onResume, onEnd, onError } = {}) {
+export function playAudioBlob(blob, { onStart, onPause, onResume, onEnd, onError } = {}) {
   stopAudio();
   if (!blob || typeof Audio === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
     onError?.('Audio playback is unavailable in this browser.');
@@ -114,7 +90,6 @@ export function playAudioBlob(blob, { playbackRate = 1, onStart, onPause, onResu
   try {
     const url = URL.createObjectURL(blob);
     const audio = new Audio(url);
-    audio.playbackRate = SPEECH_RATES.includes(Number(playbackRate)) ? Number(playbackRate) : 1;
     activeAudio = audio;
     activeAudioUrl = url;
 
@@ -184,7 +159,7 @@ export function resumeSpeech() {
   }
 }
 
-export function speakText(text, { rate = 1, voiceURI, onStart, onEnd, onError } = {}) {
+export function speakText(text, { onStart, onEnd, onError } = {}) {
   if (!isVoiceSupported() || !text) {
     onError?.('Speech synthesis is unavailable in this browser.');
     return null;
@@ -193,13 +168,8 @@ export function speakText(text, { rate = 1, voiceURI, onStart, onEnd, onError } 
   try {
     window.speechSynthesis.cancel();
     const utterance = new window.SpeechSynthesisUtterance(text);
-    utterance.rate = SPEECH_RATES.includes(Number(rate)) ? Number(rate) : 1;
+    utterance.rate = 1;
     utterance.pitch = 1;
-    const voices = getAvailableVoices();
-    const chosenVoice = (voiceURI && voices.find((v) => v.voiceURI === voiceURI)) || getDefaultVoice(voices);
-    if (chosenVoice) {
-      utterance.voice = chosenVoice;
-    }
     utterance.onstart = () => onStart?.();
     utterance.onend = () => onEnd?.();
     utterance.onerror = (event) => onError?.(event?.error || 'Speech synthesis failed.');

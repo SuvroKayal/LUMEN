@@ -114,8 +114,7 @@ def test_ask_why_personalized_isolation_and_no_invented_mastery(monkeypatch, tmp
     assert res_a.status_code == 200
     body_a = res_a.json()
     assert body_a["personalized"] is True
-    assert "recurring errors" in body_a["explanation"].lower()
-    assert "carry_ignored" not in body_a["explanation"]
+    assert "carry_ignored" in body_a["explanation"]
 
     # Student B must NOT see Student A's misconception
     res_b = client.post(

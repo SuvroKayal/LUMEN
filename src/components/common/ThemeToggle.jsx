@@ -13,7 +13,7 @@ function resolveTheme(mode) {
   return mode === 'dark' ? 'dark' : 'light';
 }
 
-export default function ThemeToggle() {
+export default function ThemeToggle({ compact = false }) {
   const [mode, setMode] = useState(() => localStorage.getItem('lumen-theme') || 'light');
 
   useEffect(() => {
@@ -23,7 +23,7 @@ export default function ThemeToggle() {
       document.documentElement.dataset.themeMode = mode;
       const meta = document.querySelector('meta[name="theme-color"]');
       if (meta) {
-        meta.setAttribute('content', resolved === 'dark' ? '#080808' : '#0B3048');
+        meta.setAttribute('content', resolved === 'dark' ? '#080808' : '#EFECE4');
       }
     };
     apply();
@@ -41,8 +41,33 @@ export default function ThemeToggle() {
     setMode(next);
   };
 
-  const Icon = mode === 'light' ? Sun : mode === 'dark' ? Moon : Monitor;
   const label = mode === 'light' ? 'Light' : mode === 'dark' ? 'Dark' : 'System';
+
+  if (compact) {
+    return (
+      <button
+        type="button"
+        className={['theme-pill-switch', `is-${mode}`].join(' ')}
+        onClick={cycleTheme}
+        aria-label={`Color theme: ${label}. Click to switch.`}
+        title={`Theme: ${label} (click to cycle)`}
+      >
+        <span className={['tp-slot', mode === 'light' && 'is-active'].filter(Boolean).join(' ')} aria-hidden="true">
+          <Sun size={14} />
+        </span>
+        <span className={['tp-slot', mode === 'dark' && 'is-active'].filter(Boolean).join(' ')} aria-hidden="true">
+          <Moon size={14} />
+        </span>
+        {mode === 'system' && (
+          <span className="tp-slot is-active" aria-hidden="true">
+            <Monitor size={13} />
+          </span>
+        )}
+      </button>
+    );
+  }
+
+  const Icon = mode === 'light' ? Sun : mode === 'dark' ? Moon : Monitor;
 
   return (
     <button

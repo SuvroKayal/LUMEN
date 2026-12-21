@@ -11,20 +11,29 @@ describe('Stage 19 — Landing Page & Student Dashboard', () => {
     document.documentElement.dataset.theme = 'light';
   });
 
-  it('renders minimal pixel-tech landing page without any circuit visuals', () => {
+  it('renders 3D logic gate landing page with no processor, no ratings, and no circuit exercise cards', () => {
     const { container } = render(
       <MemoryRouter>
         <HomePage />
       </MemoryRouter>
     );
 
-    expect(screen.getByRole('heading', { name: /Understand\. Explore\. Master\./i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Understand\.?\s*Explore\.?\s*Master\./i })).toBeInTheDocument();
     const enterLinks = screen.getAllByRole('link', { name: /Enter LUMEN/i });
     expect(enterLinks.length).toBeGreaterThan(0);
     expect(enterLinks[0]).toHaveAttribute('href', '/app/circuits');
-    expect(container.querySelector('.pixel-matrix-card')).toBeInTheDocument();
+    expect(container.querySelector('.logic-scene-root')).toBeInTheDocument();
+    expect(container.querySelector('.lumen-platform-wrap .plat-wordmark')).toHaveTextContent('LUMEN');
+    expect(container.querySelectorAll('.gate-slab-wrap')).toHaveLength(4);
+    expect(container.querySelector('.hero-chip-stage')).toBeNull();
     expect(container.querySelector('.circuit-svg')).toBeNull();
     expect(container.querySelector('.truth-table')).toBeNull();
+    expect(container.querySelectorAll('.circuit-card')).toHaveLength(0);
+    expect(screen.queryByText(/4\.9\/5/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/10K\+/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /What is LUMEN\?/i })).toBeInTheDocument();
+    expect(screen.getByText(/Why Choose LUMEN\?/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Start Your Digital Logic Journey with LUMEN/i })).toBeInTheDocument();
   });
 
   it('renders honest Student Dashboard empty state and updates when circuits are visited', () => {

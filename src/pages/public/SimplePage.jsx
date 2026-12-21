@@ -12,23 +12,31 @@ const ABOUT_CONTENT = {
     </>
   ),
   intro:
-    'LUMEN is a Digital Electronics Learning Platform designed to bridge the gap between memorized truth tables and a working mental model of how digital logic behaves.',
+    'LUMEN is an interactive Digital Electronics Learning Platform designed to bridge the gap between memorized Boolean rules and a working mental model of how digital logic behaves.',
   sections: [
     [
-      'The problem',
-      'Digital logic is often introduced as isolated symbols, Boolean equations, and static tables. Those tools are necessary — but they hide the movement of a signal. LUMEN gives each abstraction an interactive, inspectable schematic.',
+      'What LUMEN is',
+      'A focused digital electronics workspace combining interactive schematics, live simulations, guided explanations, and a free-form Circuit Builder in one modern web platform.',
     ],
     [
-      'The learning loop',
-      'Choose a circuit, toggle its inputs directly on the diagram, watch intermediate gates and carries propagate in real time, and verify every case against the complete truth table.',
+      'Its purpose',
+      'Digital logic is often taught as isolated equations and frozen diagrams that hide how signals move. LUMEN turns those static abstractions into clear, inspectable visual systems.',
     ],
     [
-      'Deterministic architecture',
-      'All six circuits — 4:1 Multiplexer, Full Adder, 4-bit Adder, Full Subtractor, 4-bit Subtractor, and 4-bit Arithmetic Unit — are backed by deterministic Python simulation engines and gate-level operation mapping.',
+      'Interactive learning',
+      'Change inputs directly on circuit diagrams, form predictions before running simulations, and see every intermediate state respond instantly.',
     ],
     [
-      'Honest demo scope',
-      'This release focuses on core digital logic simulation without fake AI tutors, fake user accounts, or external databases. Future releases will build guided lessons and additional circuit families on top of this verified core.',
+      'Visual understanding',
+      'Color-coded signal paths, crisp logic gate symbols, and clean layout hierarchy help learners recognize how individual gates compose larger digital systems.',
+    ],
+    [
+      'Guided learning',
+      'Structured step-by-step explanations and the LUMEN Instructor help clarify why outputs behave the way they do using verified deterministic results.',
+    ],
+    [
+      'Simulation-based education',
+      'All core circuits are backed by deterministic Python simulation engines paired with instant frontend interaction, keeping learning accurate and reliable online or offline.',
     ],
   ],
 };
@@ -53,7 +61,7 @@ export default function SimplePage() {
         </section>
         <section className="shell inline-cta">
           <Link className="button button-primary" to="/app/circuits">
-            Open Circuit Library <ArrowRight size={16} />
+            Enter LUMEN <ArrowRight size={16} />
           </Link>
           <Link className="text-link" to="/explore">
             Explore circuits <ChevronRight size={16} />

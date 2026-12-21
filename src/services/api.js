@@ -144,26 +144,6 @@ export async function askWhyApi(payload, signal) {
   });
 }
 
-export async function tutorTurnApi(payload, signal) {
-  return request('/tutor/turn', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-    signal,
-  });
-}
-
-export async function submitCircuitForReviewApi(payload, signal) {
-  return request('/submissions', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-    signal,
-  });
-}
-
-export async function listMySubmissionsApi(signal) {
-  return request('/submissions', { method: 'GET', signal });
-}
-
 export async function graphExplainApi(payload, signal) {
   return request('/instructor/graph-explain', {
     method: 'POST',

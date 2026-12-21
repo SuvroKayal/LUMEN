@@ -39,8 +39,8 @@
 
 .builder-workspace-grid {
   display: grid;
-  grid-template-columns: 215px minmax(0, 1fr) 265px;
-  gap: 12px;
+  grid-template-columns: 245px minmax(0, 1fr) 300px;
+  gap: 14px;
   align-items: stretch;
 }
 
@@ -49,11 +49,11 @@
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 4px;
-  padding: 12px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  max-height: 720px;
+  gap: 12px;
+  max-height: 680px;
   overflow-y: auto;
 }
 
@@ -86,7 +86,7 @@
 
 .builder-canvas-wrap {
   position: relative;
-  min-height: 70vh;
+  min-height: 560px;
   background-color: var(--diagram-bg);
   background-image:
     linear-gradient(to right, var(--diagram-grid) 1px, transparent 1px),
@@ -114,15 +114,10 @@
 
 .builder-svg {
   width: 100%;
-  height: 660px;
+  height: 560px;
   flex: 1;
   user-select: none;
   touch-action: none;
-  cursor: grab;
-}
-
-.builder-svg:active {
-  cursor: grabbing;
 }
 
 .builder-node-body {
@@ -140,24 +135,20 @@
 .builder-wire {
   fill: none;
   stroke: var(--wire-idle);
-  stroke-width: 2.8;
+  stroke-width: 2.2;
   stroke-dasharray: 6 3;
   cursor: pointer;
 }
 
-.builder-wire:hover {
-  stroke-width: 4;
-}
-
 .builder-wire.is-high {
   stroke: var(--wire-active);
-  stroke-width: 3.6;
+  stroke-width: 3.2;
   stroke-dasharray: none;
 }
 
 .builder-wire.is-selected {
   stroke: var(--error);
-  stroke-width: 4.2;
+  stroke-width: 3.6;
 }
 
 .builder-pin {
@@ -178,278 +169,11 @@
   stroke-width: 2.5;
 }
 
-.builder-saved-drawer,
-.builder-submit-drawer {
+.builder-saved-drawer {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 16px;
-}
-
-.builder-submit-form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.builder-submit-form textarea {
-  min-height: 74px;
-  padding: 8px 10px;
-  border-radius: 3px;
-  border: 1px solid var(--border);
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  font-family: inherit;
-  resize: vertical;
-}
-
-.library-count.is-invalid {
-  color: var(--error);
-  border-color: var(--error);
-}
-
-.builder-more-parts-toggle,
-.builder-dev-toggle {
-  justify-content: space-between;
-  width: 100%;
-}
-
-/* React Flow Interaction Layer (Sprint E1) */
-.builder-rf-container {
-  position: relative;
-  width: 100%;
-  min-height: 70vh;
-  height: 70vh;
-  flex: 1;
-}
-
-.builder-rf-fitview {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  z-index: 10;
-}
-
-.builder-palette-search {
-  width: 100%;
-  min-height: 34px;
-  padding: 5px 10px;
-  border-radius: 3px;
-  border: 1px solid var(--border);
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  font-size: 0.88rem;
-}
-
-.builder-mobile-palette-toggle {
-  display: none;
-}
-
-@media (max-width: 768px) {
-  .builder-mobile-palette-toggle {
-    display: inline-flex;
-  }
-  .builder-palette {
-    max-height: 44vh;
-    border-top: 2px solid var(--accent);
-    border-radius: 10px 10px 0 0;
-  }
-  .builder-palette.is-collapsed-mobile {
-    display: none;
-  }
-}
-
-.builder-rf-node {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--gate-fill);
-  border: 1.5px solid var(--gate-stroke);
-  border-radius: 4px;
-  color: var(--text-primary);
-}
-
-.builder-rf-node.is-gate {
-  background: transparent;
-  border-color: transparent;
-}
-
-.builder-rf-node.is-selected {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-glow);
-}
-
-.builder-rf-node.is-gate.is-selected {
-  background: rgba(185, 241, 47, 0.08);
-  border-color: var(--accent);
-}
-
-.builder-rf-gate-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-
-.builder-rf-gate-caption {
-  font-size: 10px;
-  color: var(--text-secondary);
-  line-height: 1;
-  margin-top: -2px;
-}
-
-.builder-rf-block {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 6px 10px;
-  text-align: center;
-}
-
-.builder-rf-block-title {
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.builder-rf-block-type {
-  font-size: 10px;
-  color: var(--text-secondary);
-}
-
-.builder-rf-toggle {
-  min-width: 52px;
-  padding: 2px 8px;
-  border-radius: 3px;
-  border: 1px solid var(--border);
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.builder-rf-toggle.is-high {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-
-.builder-rf-probe {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.builder-rf-probe.is-high {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-
-/* Minimum 24x24 CSS px hit target with ~8px visible centered pin dot */
-.react-flow__handle.builder-rf-handle {
-  width: 24px;
-  height: 24px;
-  background: transparent;
-  border: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: crosshair;
-}
-
-.react-flow__handle.builder-rf-handle::after {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--bg-primary);
-  border: 1.8px solid var(--text-primary);
-  transition: transform 0.12s ease, background-color 0.12s ease;
-}
-
-.react-flow__handle.builder-rf-handle.is-high::after,
-.react-flow__handle.builder-rf-handle.is-pending::after {
-  background: var(--accent);
-  border-color: var(--accent-ink);
-  transform: scale(1.25);
-}
-
-.react-flow__handle.builder-rf-handle.connectingto::after {
-  transform: scale(1.4);
-}
-
-/* Sprint E3 — Signal Animation, Constants, Starters & Coach Marks */
-.builder-rf-const {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 26px;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 3px;
-  border: 1px solid var(--border);
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-  font-family: monospace;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.builder-rf-const.is-high {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-
-.builder-starters-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--bg-surface);
-  font-size: 0.88rem;
-}
-
-.builder-coach-marks {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-surface);
-  font-size: 0.85rem;
-  color: var(--text-primary);
-}
-
-.builder-coach-marks ol {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin: 0;
-  padding-left: 18px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .react-flow__edge.animated path,
-  .builder-rf-edge.is-high path {
-    animation: none !important;
-    stroke-dasharray: none !important;
-  }
 }
 
 @media (max-width: 1120px) {

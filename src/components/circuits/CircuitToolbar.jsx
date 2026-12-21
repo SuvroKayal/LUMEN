@@ -45,6 +45,31 @@ export default function CircuitToolbar({
           >
             →
           </button>
+        </div>
+      </header>
+
+      <section className="instructor-entry-bar" aria-label="LUMEN Instructor launcher">
+        <div className="instructor-entry-copy">
+          <GraduationCap size={18} />
+          <span>
+            <strong>LUMEN Instructor</strong> — Walk through every gate step-by-step or test yourself interactively.
+          </span>
+        </div>
+        <div className="instructor-entry-actions">
+          <button
+            type="button"
+            className={`button button-small ${instructorMode === 'guided' ? 'button-primary' : 'button-secondary'}`}
+            onClick={() => onStartInstructor('guided')}
+          >
+            Guided Mode
+          </button>
+          <button
+            type="button"
+            className={`button button-small ${instructorMode === 'interactive' ? 'button-primary' : 'button-secondary'}`}
+            onClick={() => onStartInstructor('interactive')}
+          >
+            Interactive Mode
+          </button>
           {onCopyLink && (
             <button
               type="button"
@@ -57,31 +82,12 @@ export default function CircuitToolbar({
             </button>
           )}
         </div>
-      </header>
+      </section>
       {shareStatus?.message && (
         <p className="ai-explain-meta" role="status" aria-live="polite" style={{ marginTop: '-12px', marginBottom: '14px' }}>
           {shareStatus.message}
         </p>
       )}
-
-      <section className="instructor-entry-bar" aria-label="LUMEN Instructor launcher">
-        <div className="instructor-entry-copy">
-          <GraduationCap size={18} />
-          <span>
-            <strong>LUMEN Instructor</strong> — Walk through every gate step-by-step or test yourself interactively.
-          </span>
-        </div>
-        <div className="instructor-entry-actions">
-          <button
-            type="button"
-            className={`button button-small ${instructorMode ? 'button-primary' : 'button-secondary'}`}
-            onClick={() => onStartInstructor(instructorMode ? instructorMode : 'guided')}
-            aria-pressed={Boolean(instructorMode)}
-          >
-            Teach me
-          </button>
-        </div>
-      </section>
     </>
   );
 }
