@@ -3,6 +3,7 @@ import {
   AlertCircle,
   Copy,
   FolderOpen,
+  Maximize2,
   Move,
   Play,
   Plus,
@@ -25,6 +26,7 @@ import {
 } from '../../services/api';
 import { COMPONENT_CATEGORIES, COMPONENT_REGISTRY } from '../../simulator/componentRegistry';
 import { simulateCircuitGraph } from '../../simulator/graphEngine';
+import { STARTER_CIRCUITS } from '../../simulator/starterCircuits';
 
 const LOCAL_SAVED_KEY = 'lumen-builder-saved-circuits';
 
@@ -81,6 +83,8 @@ export default function CircuitBuilderPage() {
   const [statusMessage, setStatusMessage] = useState(null);
   const [simulationVersion, setSimulationVersion] = useState(1);
   const [activeStepNodeId, setActiveStepNodeId] = useState(null);
+  const [paletteQuery, setPaletteQuery] = useState('');
+  const [showCoachMarks, setShowCoachMarks] = useState(true);
   const dragRef = useRef(null);
 
   const graph = history.present;
@@ -421,6 +425,48 @@ export default function CircuitBuilderPage() {
               type="button"
               className="button button-small button-secondary"
               onClick={() => {
+                if (graph.nodes.length === 0) {
+                  setZoom(1);
+                  setPan({ x: 0, y: 0 });
+                  return;
+                }
+                const pad = 48;
+                const viewW = 820;
+                const viewH = 560;
+                let minX = Infinity;
+                let minY = Infinity;
+                let maxX = -Infinity;
+                let maxY = -Infinity;
+                for (const node of graph.nodes) {
+                  const spec = COMPONENT_REGISTRY[node.type];
+                  const dims = spec ? getNodeDimensions(spec) : { width: 126, height: 58 };
+                  minX = Math.min(minX, node.x);
+                  minY = Math.min(minY, node.y);
+                  maxX = Math.max(maxX, node.x + dims.width);
+                  maxY = Math.max(maxY, node.y + dims.height);
+                }
+                const contentW = Math.max(1, maxX - minX);
+                const contentH = Math.max(1, maxY - minY);
+                const nextZoom = Number(
+                  Math.min(
+                    1.5,
+                    Math.max(0.5, Math.min((viewW - pad * 2) / contentW, (viewH - pad * 2) / contentH))
+                  ).toFixed(2)
+                );
+                setZoom(nextZoom);
+                setPan({
+                  x: Math.round((viewW - contentW * nextZoom) / 2 - minX * nextZoom),
+                  y: Math.round((viewH - contentH * nextZoom) / 2 - minY * nextZoom),
+                });
+              }}
+              aria-label="Fit view"
+            >
+              <Maximize2 size={14} /> Fit View
+            </button>
+            <button
+              type="button"
+              className="button button-small button-secondary"
+              onClick={() => {
                 setZoom(1);
                 setPan({ x: 0, y: 0 });
               }}
@@ -429,6 +475,27 @@ export default function CircuitBuilderPage() {
               <Move size={14} /> Reset View
             </button>
           </div>
+        </div>
+
+        <div className="builder-starters-bar" role="region" aria-label="Starter circuits">
+          <strong>Starter circuits:</strong>
+          {STARTER_CIRCUITS.map((starter) => (
+            <button
+              key={starter.id}
+              type="button"
+              className="button button-small button-secondary"
+              onClick={() => {
+                setCircuitName(starter.name);
+                setActiveSavedId(null);
+                setSeqState({});
+                setWireError(null);
+                commitGraph({ nodes: starter.nodes, wires: starter.wires });
+                setStatusMessage(`Loaded starter circuit: ${starter.name}.`);
+              }}
+            >
+              {starter.name.replace(' (Starter)', '')}
+            </button>
+          ))}
         </div>
 
         {(wireError || statusMessage) && (
@@ -478,12 +545,28 @@ export default function CircuitBuilderPage() {
           {/* Component Palette */}
           <aside className="builder-palette" aria-label="Component library">
             <span className="panel-kicker">Components</span>
-            {COMPONENT_CATEGORIES.map((cat) => (
-              <div key={cat.id} className="builder-palette-cat">
-                <span className="sidebar-label" style={{ padding: 0, margin: '4px 0' }}>{cat.label}</span>
-                {Object.values(COMPONENT_REGISTRY)
-                  .filter((c) => c.category === cat.id)
-                  .map((comp) => (
+            <input
+              type="search"
+              className="builder-palette-search"
+              value={paletteQuery}
+              onChange={(e) => setPaletteQuery(e.target.value)}
+              placeholder="Search components..."
+              aria-label="Search components"
+            />
+            {COMPONENT_CATEGORIES.map((cat) => {
+              const query = paletteQuery.trim().toLowerCase();
+              const items = Object.values(COMPONENT_REGISTRY).filter(
+                (c) =>
+                  c.category === cat.id &&
+                  (!query ||
+                    c.label.toLowerCase().includes(query) ||
+                    c.type.toLowerCase().includes(query))
+              );
+              if (items.length === 0) return null;
+              return (
+                <div key={cat.id} className="builder-palette-cat">
+                  <span className="sidebar-label" style={{ padding: 0, margin: '4px 0' }}>{cat.label}</span>
+                  {items.map((comp) => (
                     <button
                       key={comp.type}
                       type="button"
@@ -496,8 +579,9 @@ export default function CircuitBuilderPage() {
                       <Plus size={14} />
                     </button>
                   ))}
-              </div>
-            ))}
+                </div>
+              );
+            })}
           </aside>
 
           {/* Blackboard Canvas */}
@@ -527,6 +611,24 @@ export default function CircuitBuilderPage() {
                 </button>
               )}
             </div>
+
+            {showCoachMarks && (
+              <div className="builder-coach-marks" role="note" aria-label="First-wire guide">
+                <ol>
+                  <li>Select or drag from an output.</li>
+                  <li>Move to a compatible input.</li>
+                  <li>Release to connect and inspect the resulting signal.</li>
+                </ol>
+                <button
+                  type="button"
+                  className="button button-small button-secondary"
+                  onClick={() => setShowCoachMarks(false)}
+                  aria-label="Dismiss guide"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
 
             <svg
               className="builder-svg"
