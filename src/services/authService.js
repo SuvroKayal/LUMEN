@@ -1,13 +1,14 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
 
 async function authFetch(path, options = {}) {
+  const { headers, ...rest } = options;
   const response = await fetch(`${API_BASE}${path}`, {
     credentials: 'include',
+    ...rest,
     headers: {
       'Content-Type': 'application/json',
-      ...(options.headers || {}),
+      ...(headers || {}),
     },
-    ...options,
   });
 
   let payload = null;
