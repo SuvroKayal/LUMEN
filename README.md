@@ -1,98 +1,149 @@
-# LUMEN
+<div align="center">
+  <img src="public/lumen_rel_icon.png" alt="LUMEN" width="96" height="96" />
 
-**Understand the logic. See the connection. Build the knowledge.**
+  <h1>LUMEN</h1>
 
-LUMEN is an interactive engineering education platform for learning Computer Organization and Digital Logic by changing inputs, following live signal paths, tracing intermediate calculations, and verifying results against complete truth tables.
+  <p><strong>Understand Logic. Build Intelligence.</strong></p>
+
+  <p>
+    An interactive Digital Logic Learning Environment combining deterministic circuit simulation,
+    hands-on circuit construction, and AI-assisted instruction.
+  </p>
+
+  <p>
+    <a href="https://github.com/SuvroKayal/LUMEN/actions/workflows/ci.yml">
+      <img src="https://github.com/SuvroKayal/LUMEN/actions/workflows/ci.yml/badge.svg" alt="LUMEN CI" />
+    </a>
+    <a href="LICENSE">
+      <img src="https://img.shields.io/badge/License-Apache_2.0-0B3048.svg" alt="License: Apache 2.0" />
+    </a>
+  </p>
+</div>
 
 ---
 
-## Features
+## Overview
 
-- **Public Website:** Focused editorial site (`/`, `/explore`, and `/about` via footer) with an interactive Full Adder preview and prominent **Enter LUMEN** CTA.
-- **Engineering Application (`/app/*`):** Streamlined workspace shell opening directly into the **Circuit Library** (`/app/circuits`), with **Simulator Labs** (`/app/circuit/:circuitId`) and **Feedback & Suggestions** (`/app/feedback`). Legacy `/app/dashboard`, `/workspace/*`, `/features`, and `/how-it-works` routes redirect cleanly.
-- **Focused Circuit Library:** Displays the six implemented circuits alongside a **Suggest a Circuit** tile (`circuitCategories` planning metadata is preserved in `src/data.js` for future expansion).
-- **Six Live Interactive Circuit Simulators:**
-  1. **4:1 Multiplexer** (`/app/circuit/mux-4to1`)
-  2. **Full Adder** (`/app/circuit/full-adder`)
-  3. **4-bit Adder** (`/app/circuit/adder-4bit`)
-  4. **Full Subtractor** (`/app/circuit/full-subtractor`)
-  5. **4-bit Subtractor** (`/app/circuit/subtractor-4bit`)
-  6. **4-bit Arithmetic Unit** (`/app/circuit/arithmetic-unit`)
-- **LUMEN Instructor (Guided & Interactive Modes):** Deterministic lesson orchestrator (`src/utils/instructorOrchestrator.js`) and `InstructorPanel` built on Phase 1 `operationMap`, supporting Guided playback (`Pause`, `Resume`, `Replay`, `Previous`, `Next`, `Stop`) and Interactive gate-by-gate Q&A synchronized with SVG gate/wire highlights.
-- **Goal-Based Challenges & Local Progress:** 18 deterministic practice challenges (3 per circuit) validated against the FastAPI backend simulation, with `localStorage` progress tracking (visited circuits, completed circuits, solved challenges, completion percentage) and safe Reset Progress / corruption handling.
-- **State-Reactive SVG Diagrams:** Full-width centerpiece schematics (`CircuitWire`, `LogicGate`, `MultiplexerBlock`, `SignalNode`, `CircuitStage`) driven directly by backend intermediate gate/stage signals, with a hover/focus Signal Inspector and mobile horizontal scroll.
-- **Interactive Landing Page:** Features a live interactive Full Adder schematic in the hero, 5 platform capabilities, 6-circuit schematic-thumbnail showcase, and 4-step methodology.
-- **FastAPI Backend:** Deterministic Python calculation engines, Pydantic request/response validation, safe error handling, and Phase 1 Circuit Operation Mapping (`operationMap`) linking gate-level operations to stable SVG element IDs.
-- **Visual Identity & Themes:** Jet Black (`#080808`), Warm Light Grey (`#D6D2CB`), and Electric Lime (`#D9FF36`) palette with high-readability typography scale, subtle pixel-inspired engineering accents, and Light, Dark, and System (`prefers-color-scheme`) modes persisted in `localStorage`.
+LUMEN helps students build lasting intuition in Digital Electronics and Computer Organization by moving past static textbook diagrams. Learners change binary inputs, trace signal paths stage by stage, compare predictions against verified truth tables, construct custom logic circuits, and ask targeted questions grounded in real simulation output.
+
+The platform is currently designed for **local development and academic evaluation** (not yet publicly deployed).
+
+---
+
+## Core Areas
+
+### Circuit Builder
+A free-form blackboard-style digital logic workspace (`/app/builder`) where learners can:
+- Place supported logic gates, input switches, constants, and output probes.
+- Connect wires with deterministic validation for fan-out, multi-driver conflicts, and cycles.
+- Toggle inputs live, observe verified outputs, and inspect operation traces.
+- Undo/redo changes, save and reopen circuits, and create immutable submission snapshots.
+
+### Circuit Labs
+Structured, syllabus-aligned Digital Electronics lessons (`/app/circuit/:circuitId`) featuring:
+- Six verified combinational and arithmetic circuits with complete truth tables.
+- Interactive input controls, intermediate signal tracing, and step-by-step gate highlighting.
+- Practice challenges with deterministic answer verification and prediction checks.
+
+### Adaptive AI Teacher
+An instructional layer powered by Gemini (`POST /api/tutor/turn` and `POST /api/instructor/ask-why`) featuring:
+- Concept explanations and **Ask Why** reasoning strictly grounded in verified simulation results.
+- Evidence-based learning feedback using recorded student attempts and recurring misconceptions.
+- Guided and interactive teaching modes with validated simulator actions and honest offline fallbacks.
+- Optional expressive speech synthesis (`Qwen/Qwen3-TTS`, disabled by default) with browser `SpeechSynthesis` fallback.
+
+### Implementation Status
+
+| Capability | Status |
+| --- | --- |
+| Six deterministic study circuits & truth tables | **Implemented & tested** |
+| Free-form Circuit Builder & validation engine | **Implemented & tested** |
+| Google Sign-In (`RS256` JWKS) & `HttpOnly` session cookies | **Implemented** (verified locally; production deployment pending) |
+| MongoDB learning records, sessions, progress & token revocation | **Implemented** (`learning` & `revoked_tokens` consolidated; live Atlas re-check pending allowlist update) |
+| Gemini text tutor, Ask Why & deterministic fallback | **Implemented** (mock/fallback tested; live outbound API checks run outside CI) |
+| Auxiliary stores (feedback, suggestions, submissions, AI cache, rate limits) | **Partial** (still default to local SQLite; MongoDB consolidation pending) |
+| Authorized teacher / reviewer submission workflow | **Planned** (not implemented) |
+| Real-time bidirectional Live Voice Tutor (Gemini Live) | **Planned** (specification in [docs/LIVE_VOICE_TUTOR_SPEC.md](docs/LIVE_VOICE_TUTOR_SPEC.md)) |
+
+---
+
+## Engineering Principles
+
+**Deterministic Simulation**
+Circuit calculations are executed solely by the deterministic Python and JavaScript simulation engines. AI explains verified results and never independently invents, calculates, or overrides circuit outputs.
+
+**Evidence-Based Learning**
+Mastery status and recommendations are computed from actual student interactions and repeated mistakes rather than generic praise. Concepts with insufficient attempts are reported honestly.
+
+**Interactive Education**
+Students understand digital logic by constructing circuits, testing edge cases, predicting outcomes, and observing signal propagation directly.
+
+**Responsible AI**
+AI is strictly an instructional layer. When an external provider is unconfigured, unavailable, or rate-limited, LUMEN degrades cleanly to authored or deterministic offline explanations.
+
+---
+
+## Supported Circuits
+
+Every study circuit is implemented in both `backend/app/circuits/` (authoritative API) and `src/circuitEngine.js` (client truth tables and offline fallback), with automated cross-engine parity tests.
+
+| Circuit | Route | Inputs | Truth Table |
+| --- | --- | --- | --- |
+| **4:1 Multiplexer** | `/app/circuit/mux-4to1` | `d0–d3`, `s0`, `s1` | 64 rows |
+| **Full Adder** | `/app/circuit/full-adder` | `a`, `b`, `cin` | 8 rows |
+| **4-bit Adder** | `/app/circuit/adder-4bit` | `a`, `b` (`0–15`), `cin` | 512 rows |
+| **Full Subtractor** | `/app/circuit/full-subtractor` | `a`, `b`, `bin` | 8 rows |
+| **4-bit Subtractor** | `/app/circuit/subtractor-4bit` | `a`, `b` (`0–15`) | 256 rows |
+| **4-bit Arithmetic Unit** | `/app/circuit/arithmetic-unit` | `a`, `b` (`0–15`), `operation` | 1,024 rows |
 
 ---
 
 ## Technology Stack
 
-### Frontend
-- React, React Router DOM, Vite, Lucide React
-- Tokenized CSS design system (`src/styles.css`)
-- Vitest & React Testing Library
-
-### Backend
-- Python 3.12+, FastAPI, Pydantic, Uvicorn
-- Pytest & HTTPX
+| Layer | Technologies |
+| --- | --- |
+| **Frontend** | React 19, React Router DOM 7, Vite 8, JavaScript (ES Modules), Lucide React, Three.js (lazy-loaded hero) |
+| **Backend** | Python 3.12, FastAPI, Pydantic v2, Uvicorn, HTTPX |
+| **Database** | MongoDB (`pymongo` `AsyncMongoClient`, `dnspython`); local SQLite for auxiliary stores pending consolidation |
+| **Authentication** | Google Identity Services (RS256 JWKS ID-token verification) & `HttpOnly`, `SameSite=Lax` session cookies |
+| **AI & Voice (Optional)** | Google Gemini (`x-goog-api-key` header), Hugging Face `gradio_client` (`Qwen/Qwen3-TTS`), Browser `SpeechSynthesis` |
+| **Testing & CI** | Vitest 5, React Testing Library, jsdom, Node test runner, Pytest, GitHub Actions |
 
 ---
 
-## Repository Structure
+## Architecture Overview
 
-```text
-LUMEN/
-├── backend/
-│   ├── app/
-│   │   ├── api/routes/         # health.py, circuits.py, feedback.py
-│   │   ├── circuits/           # Deterministic Python engines & registry
-│   │   ├── schemas/            # Pydantic request/response models
-│   │   ├── services/           # Simulation orchestration & validation
-│   │   └── main.py             # FastAPI app factory & CORS
-│   ├── tests/                  # Pytest suite (engines & API)
-│   └── requirements.txt
-├── docs/
-│   ├── IMPLEMENTATION_AUDIT.md
-│   ├── architecture.md
-│   ├── circuit-specifications.md
-│   ├── api-contracts.md
-│   └── development-roadmap.md
-├── public/
-├── src/
-│   ├── components/
-│   │   ├── circuits/           # InputControls, OutputSummary, StepsList, TruthTable
-│   │   ├── common/             # Logo, ThemeToggle, CircuitCard
-│   │   └── CircuitDiagram.jsx  # State-reactive SVG diagrams
-│   ├── layouts/                # PublicLayout, WorkspaceLayout
-│   ├── pages/
-│   │   ├── public/             # HomePage, SimplePage, ExplorePage
-│   │   ├── workspace/          # DashboardPage, LibraryPage, FeedbackPage, NotFoundPage
-│   │   └── circuits/           # CircuitPage
-│   ├── routes/                 # AppRoutes
-│   ├── services/api.js         # Centralized frontend API client
-│   ├── test/                   # Vitest + RTL tests
-│   ├── App.jsx                 # BrowserRouter root
-│   ├── circuitEngine.js        # Explicit offline fallback & independent engine tests
-│   ├── data.js                 # Circuit metadata & educational copy
-│   └── styles.css              # Design tokens & responsive styles
-├── test/circuits.test.mjs      # Node exhaustive circuit engine tests
-├── MASTER_SPEC.md
-├── package.json
-└── vite.config.js
+```mermaid
+flowchart LR
+    U[Student Browser] --> FE[React + Vite Frontend\nlocalhost:3000]
+    FE -->|/api proxy| API[FastAPI Backend\n127.0.0.1:8000]
+    FE -.->|offline fallback| JSE[JS Circuit Engine\nsrc/circuitEngine.js]
+
+    API --> PYE[Python Circuit Engine\nbackend/app/circuits]
+    API --> AUTH[Google Auth & Session\nRS256 JWKS + HttpOnly Cookie]
+    API --> DB[(MongoDB\nlumen)]
+    API --> AI[AI Instructor Service\nGemini + Deterministic Fallback]
+    PYE -->|verified facts| AI
 ```
 
+- **Frontend (`src/`):** Responsive React application with code-split routes, semantic light/dark themes, and a local simulation fallback.
+- **Backend API (`backend/app/`):** FastAPI service handling authentication, simulation, adaptive learning records, tutor turns, rate limiting, and error handling.
+- **Deterministic Circuit Engine:** Single source of truth for combinational, arithmetic, and graph-based circuit outputs.
+- **MongoDB Persistence:** Stores users, learning sessions, events, attempts, circuit runs, mistakes, misconceptions, mastery, lesson progress, saved circuits, and TTL-indexed revoked session tokens.
+- **Authentication:** Verifies Google ID tokens against Google's public JWKS (no Client Secret required), creates `lumen_session` cookies signed with `LUMEN_AUTH_SECRET`, and enforces fail-closed checks on backend outages.
+
 ---
 
-## Prerequisites
+## Getting Started (Windows PowerShell)
 
-- **Python 3.12** recommended (3.12+)
-- **Node.js and npm** (Node.js 18+ recommended)
+### Prerequisites
+
 - **Git**
-- **VS Code** or **Antigravity** (optional)
-
-Verify your installations in PowerShell:
+- **Node.js** (22 recommended; 18+) and **npm**
+- **Python 3.12**
+- **MongoDB Atlas** cluster (for persistent auth and learning records)
+- **Google Cloud** OAuth 2.0 Web Client ID (for Google Sign-In)
+- **Gemini API key** (optional — deterministic fallbacks work without it)
 
 ```powershell
 python --version
@@ -101,174 +152,144 @@ npm --version
 git --version
 ```
 
----
-
-## Backend Setup (Windows PowerShell)
-
-1. Open a PowerShell terminal and start the FastAPI server:
+### 1. Clone the repository
 
 ```powershell
-# Navigate to project root
-cd C:\Users\suvro\Downloads\LUMEN
+git clone https://github.com/SuvroKayal/LUMEN.git
+cd LUMEN
+```
 
-# Activate the existing virtual environment
-backend\.venv\Scripts\Activate.ps1
+### 2. Configure environment variables
 
-# Navigate to backend
+Copy [.env.example](.env.example) to `backend\.env` and fill in your own local credentials. Never commit `backend\.env`.
+
+```powershell
+Copy-Item .env.example backend\.env
+```
+
+Required for authentication and persistent learning records:
+- `MONGODB_URI` — your MongoDB Atlas SRV connection string targeting database `lumen`
+- `MONGODB_DB_NAME` — `lumen`
+- `GOOGLE_CLIENT_ID` — Web application OAuth Client ID (with `http://localhost:3000` and `http://127.0.0.1:3000` as authorized JavaScript origins)
+- `LUMEN_AUTH_SECRET` — generate locally with:
+  ```powershell
+  python -c "import secrets; print(secrets.token_urlsafe(32))"
+  ```
+
+Optional:
+- `LUMEN_AI_PROVIDER=gemini` and `GEMINI_API_KEY` (backend-only, transmitted via `x-goog-api-key` header)
+- `LUMEN_COOKIE_SECURE=false` for local HTTP (`true` for HTTPS production)
+- `TTS_ENABLED=false` (set to `true` only if enabling optional `Qwen/Qwen3-TTS`)
+
+### 3. Start the backend (Terminal 1)
+
+```powershell
 cd backend
 
-# Start FastAPI server
-python -m uvicorn app.main:app --reload
+# Create virtual environment only if it does not already exist
+python -m venv .venv
+
+# Install backend runtime and test dependencies
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+
+# Start FastAPI on http://127.0.0.1:8000
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-> **Note:** If `backend\.venv` does not exist yet on a fresh setup, create it from the project root with `python -m venv backend\.venv` and install runtime dependencies with `backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt` (or `backend\requirements-dev.txt` to include `pytest` for development/testing).
+- API base: `http://127.0.0.1:8000`
+- Swagger docs: `http://127.0.0.1:8000/docs`
+- Health check: `http://127.0.0.1:8000/api/health`
 
-If PowerShell blocks script execution when activating the virtual environment, run this temporary session-only command and then activate again:
+### 4. Start the frontend (Terminal 2)
 
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-backend\.venv\Scripts\Activate.ps1
-```
-
-Once running, the backend is available at:
-- **API:** `http://127.0.0.1:8000`
-- **Swagger documentation:** `http://127.0.0.1:8000/docs`
-- **Health check:** `http://127.0.0.1:8000/api/health`
-
-Keep this backend terminal open while using LUMEN.
-
----
-
-## Frontend Setup (Second Terminal)
-
-The frontend must run in a **separate** PowerShell terminal alongside the backend.
+From the repository root:
 
 ```powershell
-# Navigate to project root
-cd C:\Users\suvro\Downloads\LUMEN
-
-# Install dependencies (first-time setup only)
 npm install
-
-# Start Vite development server
 npm run dev
 ```
 
-- The default frontend URL is `http://localhost:3000`.
-- If port `3000` is occupied, Vite may select another port—always open the actual URL printed in the Vite terminal output.
-- Vite proxies `/api/*` requests to `http://127.0.0.1:8000`.
-- Keep **both** the backend and frontend terminals open while using LUMEN.
+Open `http://localhost:3000` in your browser. Vite proxies `/api` requests to `http://127.0.0.1:8000`.
 
 ---
 
-## AI Instructor Configuration (Optional)
+## Testing & Verification
 
-AI integration is **optional**. All circuit simulations, truth tables, and guided lessons work without an AI API key using the built-in deterministic instructor fallback.
-
-Supported environment variables (see [.env.example](.env.example)):
-
-- `LUMEN_AI_PROVIDER` — `none` (default, deterministic fallback), `gemini`, or `openai`
-- `LUMEN_AI_API_KEY` — API key for the selected provider (never exposed to frontend code)
-- `LUMEN_AI_MODEL` — Model name (default `gemini-2.5-flash`; set an OpenAI model such as `gpt-4o-mini` if using `openai`)
-- `LUMEN_AI_TIMEOUT_SECONDS` — Request timeout in seconds (default `8.0`, clamped between `1.0` and `30.0`)
-- `LUMEN_AI_MAX_REQUESTS_PER_MINUTE` — In-memory rate limit per minute (default `30`, minimum `1`)
-
-### Configuring the Backend Environment
-
-`backend/app/core/config.py` reads these settings directly from process environment variables (`os.getenv`). You can configure them in either of two ways:
-
-1. **Using `backend/.env` with Uvicorn:**
-   Copy `.env.example` to `backend\.env`:
-
-   ```powershell
-   Copy-Item .env.example backend\.env
-   ```
-
-   Edit `backend\.env` to set `LUMEN_AI_PROVIDER` to `gemini` or `openai` and add your `LUMEN_AI_API_KEY`, then start Uvicorn from `backend\` with `--env-file .env`:
-
-   ```powershell
-   python -m uvicorn app.main:app --reload --env-file .env
-   ```
-
-2. **Using PowerShell session variables:**
-   Set the variables in the backend PowerShell terminal before starting `uvicorn`:
-
-   ```powershell
-   $env:LUMEN_AI_PROVIDER = "gemini"
-   $env:LUMEN_AI_API_KEY = "your-api-key-here"
-   ```
-
-> **Security:** Never commit `backend/.env` (`.env` files are ignored by `.gitignore`) and never expose API keys in frontend code.
-
----
-
-## API Endpoints
-
-- `GET /api/health` — Backend health and demo mode status.
-- `GET /api/circuits` — List metadata for all 6 circuits.
-- `GET /api/circuits/{circuit_id}` — Detailed metadata for a specific circuit.
-- `POST /api/circuits/{circuit_id}/simulate` — Validate inputs and return outputs, intermediate steps, and stage states.
-- `GET /api/circuits/{circuit_id}/truth-table` — Complete truth table generated from the backend engine.
-- `POST /api/instructor/explain` — Generates operation explanations, hints, and follow-up questions using the configured AI provider (`LUMEN_AI_PROVIDER`) with automatic deterministic fallback.
-- `POST /api/instructor/ask-why` — Explains the current circuit result using backend-verified simulation outputs and optional authenticated adaptive context.
-- `POST /api/feedback` & `GET /api/feedback` — Persists feedback (SQLite or Supabase) with duplicate rejection (`409`) and authenticated-only retrieval.
-- `GET /api/auth/status`, `GET /api/auth/me`, `POST /api/auth/logout` — Supabase JWT verification (`ES256`/`RS256` JWKS + `HS256`) and token revocation.
-- `POST /api/learning/sessions`, `POST /api/learning/events`, `GET /api/learning/profile`, `GET /api/learning/adaptive-context` — Student-owned adaptive learning records (requires verified JWT).
-- `POST /api/suggestions` & `GET /api/suggestions` — Student-owned pending circuit suggestion workflow (requires verified JWT).
-
----
-
-## Testing and Production Build
-
-Run these commands from the project root (`C:\Users\suvro\Downloads\LUMEN`):
+Run from the repository root:
 
 ```powershell
-# Backend tests
-backend\.venv\Scripts\python.exe -m pytest backend\tests -v
-
-# Frontend tests
+# Frontend dependencies, tests, engine checks & production build
+npm ci
 npm test
-
-# Circuit engine tests
 npm run test:engine
-
-# Production build
 npm run build
+
+# Backend pytest suite
+backend\.venv\Scripts\python.exe -m pytest backend\tests -q
+```
+
+### Continuous Integration
+
+GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs automatically on pushes and pull requests to `main`:
+- **Frontend job:** `npm ci`, `npm test`, `npm run test:engine`, and `npm run build` on Node.js 22.
+- **Backend job:** `pip install -r backend/requirements-dev.txt`, `pytest backend/tests -v`, and a startup `/api/health` check on Python 3.12.
+
+---
+
+## Project Structure
+
+```text
+LUMEN/
+├── .github/workflows/          # GitHub Actions CI (ci.yml)
+├── backend/
+│   ├── app/
+│   │   ├── api/routes/         # auth, circuits, feedback, health, instructor, learning, submissions, suggestions, tutor, voice
+│   │   ├── circuits/           # Deterministic Python engines & registry
+│   │   ├── core/               # config, database, auth, monitoring
+│   │   ├── schemas/            # Pydantic request/response schemas
+│   │   └── services/           # AI teaching, tutor, MongoDB repo, cache, rate limiter, stores
+│   ├── tests/                  # Pytest suite
+│   ├── requirements.txt        # Production runtime dependencies
+│   └── requirements-dev.txt    # Runtime + test dependencies
+├── docs/                       # Specifications, architecture, audits & reports
+├── public/                     # Approved logo (lumen_rel_icon.png) & favicon assets
+├── src/
+│   ├── components/             # Home 3D hero, circuits, builder, instructor, tutor dock
+│   ├── context/                # AuthContext, TutorContext
+│   ├── layouts/                # PublicLayout, WorkspaceLayout
+│   ├── pages/                  # public, workspace, circuits
+│   ├── routes/                 # AppRoutes (route protection & lazy loading)
+│   ├── services/               # api.js, authService.js, monitoring.js
+│   ├── simulator/              # Client graph engine & component registry
+│   ├── test/                   # Vitest + React Testing Library suite
+│   └── utils/                  # Orchestrator, voice engine, URL params, tutor actions
+├── test/circuits.test.mjs      # Exhaustive JS circuit engine tests
+├── .env.example                # Sanitized environment variable template
+├── CONTRIBUTING.md
+├── LICENSE                     # Apache License 2.0
+├── SECURITY.md
+├── package.json
+└── vite.config.js
 ```
 
 ---
 
-## Troubleshooting
+## Contributing & License
 
-- **Port 8000 or 3000 already in use:**
-  - Check which process is using the port in PowerShell: `Get-NetTCPConnection -LocalPort 8000` (or `3000`), then stop the conflicting process with `Stop-Process -Id <PID>` or close the existing terminal.
-  - For the frontend, if Vite selects a different port, use the exact URL printed in the Vite terminal.
-- **Python virtual environment activation problems:**
-  - If `Activate.ps1` is blocked by execution policy, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` and try `backend\.venv\Scripts\Activate.ps1` again.
-  - Alternatively, run commands directly with `backend\.venv\Scripts\python.exe` without activating.
-- **Missing Node dependencies:**
-  - Run `npm install` from the project root (`C:\Users\suvro\Downloads\LUMEN`) before running `npm run dev`, `npm test`, or `npm run build`.
-- **Backend unavailable / frontend API connection errors:**
-  - Ensure the backend terminal is open and running `python -m uvicorn app.main:app --reload` from `backend\`.
-  - Verify `http://127.0.0.1:8000/api/health` responds in your browser. When offline, the frontend displays an error banner and falls back to the local circuit engine.
-- **AI provider unavailable (deterministic fallback):**
-  - If `LUMEN_AI_PROVIDER` is `none`, the API key is missing/invalid, the rate limit is reached, or the provider request fails, the backend automatically returns a deterministic explanation without crashing.
+Contributions are welcome through feature branches and pull requests. Please keep deterministic simulation engines authoritative, never commit credentials or local databases, and ensure all CI checks pass before merging. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) for guidelines.
+
+This project is licensed under the **Apache License 2.0** — see [LICENSE](LICENSE) for full terms.
 
 ---
 
-## Current Limitations & Security Notes
+## Contributors
 
-- **Supabase Credentials Optional for Local Dev:** Backend JWT verification (`ES256`/`RS256` JWKS + `HS256`), student learning records, and circuit suggestions are implemented, while live Google OAuth sign-in requires configuring Supabase project credentials (see [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md)).
-- **Local SQLite Persistence Default:** Feedback, rate limits, AI cache, learning records, and suggestions persist locally in SQLite (WAL mode) across restarts; multi-host production deployments should configure Supabase (`LUMEN_FEEDBACK_STORAGE=supabase`).
-- **Offline Simulation Fallback:** If the FastAPI backend is offline or returns `5xx`, the frontend displays a notice and falls back to the verified local calculation engine (`src/circuitEngine.js`).
+- **Suvro Kayal** — Project Creator & Lead Developer
+- **Anubhab Naskar** — Contributor
+- **Ashranu Mondal** — Contributor
+- **Surya Kunti** — Contributor
 
 ---
 
-## Documentation Index & Roadmap
-
-- [docs/architecture.md](docs/architecture.md) — System, security, caching, and persistence architecture.
-- [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md) — Manual Supabase project, RLS migrations (`001`–`004`), and Google OAuth setup.
-- [docs/CODEBASE_AUDIT.md](docs/CODEBASE_AUDIT.md) — 22-item codebase audit and verification status.
-- [docs/development-roadmap.md](docs/development-roadmap.md) — Completed stages and remaining backlog.
-
-Contributions should preserve deterministic engine accuracy, keep frontend/backend contracts synchronized, and include automated tests.
+Copyright © 2026 Suvro Kayal. All rights reserved.
+Licensed under the [Apache License 2.0](LICENSE).
