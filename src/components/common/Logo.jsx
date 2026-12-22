@@ -7,8 +7,13 @@ export default function Logo({ compact = false }) {
       className={['logo', compact && 'logo-compact'].filter(Boolean).join(' ')}
       aria-label="LUMEN home"
     >
-      <span className="logo-mark">
-        <img src="/lumen_rel_icon.png" alt="" aria-hidden="true" />
+      <span className="logo-mark" aria-hidden="true">
+        <img
+          src="/lumen-official-logo.png"
+          alt=""
+          className="logo-official-img"
+          decoding="async"
+        />
       </span>
       <span className="logo-type">LUMEN</span>
     </Link>

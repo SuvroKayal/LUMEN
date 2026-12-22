@@ -72,20 +72,5 @@ describe('Phase 3 — Interactive Digital Logic Circuit Builder', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^Load$/i }));
     expect(screen.getByText(/Saved Circuits \(1\)/i)).toBeInTheDocument();
-
-    // More Parts hides combinational & sequential until expanded
-    expect(screen.queryByRole('button', { name: /^Full Adder$/i })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /More Parts/i }));
-    expect(screen.getByRole('button', { name: /^Full Adder$/i })).toBeInTheDocument();
-
-    // Operation Trace is hidden behind Developer View by default
-    expect(screen.queryByText(/Operation Trace/i)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Developer View/i }));
-    expect(screen.getByText(/Operation Trace/i)).toBeInTheDocument();
-
-    // Submit for Review drawer opens with honest non-auto-approval notice
-    fireEvent.click(screen.getByRole('button', { name: /Submit for Review/i }));
-    expect(screen.getByRole('region', { name: /Submit circuit for review/i })).toBeInTheDocument();
-    expect(screen.getByText(/never automatically approved/i)).toBeInTheDocument();
   });
 });

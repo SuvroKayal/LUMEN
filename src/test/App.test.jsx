@@ -118,8 +118,14 @@ describe('LUMEN Platform — Phase B', () => {
 
   it('renders public routes, redirects legacy routes, and renders 404', () => {
     const { container } = renderAt('/');
-    expect(screen.getByRole('heading', { name: /Understand\. Explore\. Master\./i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Understand\.?\s*Explore\.?\s*Master\./i })).toBeInTheDocument();
+    expect(container.querySelector('.logic-scene-root')).toBeInTheDocument();
+    expect(container.querySelector('.lumen-platform-wrap .plat-wordmark')).toHaveTextContent('LUMEN');
+    expect(container.querySelectorAll('.gate-slab-wrap')).toHaveLength(4);
     expect(container.querySelector('.circuit-svg')).toBeNull();
+    expect(container.querySelector('.truth-table')).toBeNull();
+    expect(container.querySelectorAll('.circuit-card')).toHaveLength(0);
+    expect(screen.queryByText(/4\.9\/5/i)).not.toBeInTheDocument();
 
     renderAt('/about');
     expect(screen.getByText(/Engineering intuition/i)).toBeInTheDocument();
@@ -312,8 +318,8 @@ describe('LUMEN Platform — Phase B', () => {
       expect(screen.getByText('Actual output')).toBeInTheDocument();
     });
 
-    // Launch Instructor via consolidated "Teach me" action (defaults to Guided Mode)
-    await user.click(screen.getByRole('button', { name: /Teach me/i }));
+    // Launch Guided Mode
+    await user.click(screen.getByRole('button', { name: /Guided Mode/i }));
     expect(screen.getByText(/LUMEN Instructor • Guided Mode/i)).toBeInTheDocument();
     expect(screen.getByText(/Introduction — Full Adder/i)).toBeInTheDocument();
 
@@ -330,8 +336,7 @@ describe('LUMEN Platform — Phase B', () => {
     expect(screen.queryByText(/LUMEN Instructor • Guided Mode/i)).not.toBeInTheDocument();
     expect(container.querySelector('.diagram-card')).toHaveAttribute('data-highlighted-gate', '');
 
-    // Launch Teach me and switch to Interactive Mode
-    await user.click(screen.getByRole('button', { name: /Teach me/i }));
+    // Launch Interactive Mode
     await user.click(screen.getByRole('button', { name: /Interactive Mode/i }));
     expect(screen.getByText(/LUMEN Instructor • Interactive Mode/i)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Start First Operation/i }));

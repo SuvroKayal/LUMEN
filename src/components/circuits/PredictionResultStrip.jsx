@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, HelpCircle, Mic, MicOff, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { speakTextApi } from '../../services/api';
 import {
-  SPEECH_RATES,
   isSpeechRecognitionSupported,
   isVoiceSupported,
   pauseAudio,
@@ -115,7 +114,6 @@ export default function PredictionResultStrip({
   const [audioState, setAudioState] = useState('idle'); // idle | loading | playing | paused | error
   const [audioMode, setAudioMode] = useState(null); // external | browser | null
   const [audioMessage, setAudioMessage] = useState(null);
-  const [speechRate, setSpeechRate] = useState(1);
   const recognitionRef = useRef(null);
   const audioAbortRef = useRef(null);
   const sttSupported = isSpeechRecognitionSupported();
@@ -208,7 +206,6 @@ export default function PredictionResultStrip({
     const playBlobAsync = (blob) =>
       new Promise((resolve, reject) => {
         playAudioBlob(blob, {
-          playbackRate: speechRate,
           onStart: () => setAudioState('playing'),
           onPause: () => setAudioState('paused'),
           onResume: () => setAudioState('playing'),
@@ -235,7 +232,6 @@ export default function PredictionResultStrip({
         setAudioMode('browser');
         setAudioMessage('External expressive TTS unavailable; using browser voice fallback.');
         speakText(spoken, {
-          rate: speechRate,
           onStart: () => setAudioState('playing'),
           onEnd: () => {
             setAudioState('idle');
@@ -438,20 +434,7 @@ export default function PredictionResultStrip({
                         ? 'UNAVAILABLE'
                         : 'READY (ON DEMAND)'}
               </span>
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-                <div className="voice-speed-group" role="group" aria-label="Speech speed">
-                  {SPEECH_RATES.map((rate) => (
-                    <button
-                      key={rate}
-                      type="button"
-                      className={`button button-small ${speechRate === rate ? 'button-primary' : 'button-secondary'}`}
-                      onClick={() => setSpeechRate(rate)}
-                      aria-pressed={speechRate === rate}
-                    >
-                      {rate}x
-                    </button>
-                  ))}
-                </div>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 {audioState === 'idle' || audioState === 'error' ? (
                   <button
                     type="button"
@@ -483,12 +466,6 @@ export default function PredictionResultStrip({
                 )}
               </div>
             </div>
-            {(audioState === 'playing' || audioState === 'paused') && askWhyResult?.explanation && (
-              <div className="voice-captions-bar" role="status" aria-live="polite" style={{ marginTop: '8px' }}>
-                <span className="mono">CAPTIONS:</span>{' '}
-                {`${askWhyResult.explanation} ${askWhyResult.hint ? `Hint: ${askWhyResult.hint}` : ''}`.trim()}
-              </div>
-            )}
             {audioMessage && (
               <p
                 role="status"

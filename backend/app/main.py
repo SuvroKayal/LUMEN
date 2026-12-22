@@ -1,4 +1,3 @@
-# SPDX-License-Identifier: Apache-2.0
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -50,10 +49,10 @@ def create_app() -> FastAPI:
     app.include_router(circuits.router, prefix="/api")
     app.include_router(feedback.router, prefix="/api")
     app.include_router(instructor.router, prefix="/api")
-    app.include_router(tutor.router, prefix="/api")
     app.include_router(learning.router, prefix="/api")
-    app.include_router(suggestions.router, prefix="/api")
     app.include_router(submissions.router, prefix="/api")
+    app.include_router(suggestions.router, prefix="/api")
+    app.include_router(tutor.router, prefix="/api")
     app.include_router(voice.router, prefix="/api")
 
     return app

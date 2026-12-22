@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: Apache-2.0
 export const bit = (value) => (Number(value) ? 1 : 0);
 export const bits = (value) => [3, 2, 1, 0].map((i) => (Number(value) >> i) & 1);
 

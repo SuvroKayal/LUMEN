@@ -43,5 +43,4 @@ All six circuits are implemented identically in `backend/app/circuits/` (authori
   - `01` (`sub`): `A + NOT(B) + 1`, flag = borrow/underflow (`A < B`, i.e., `Cout = 0`)
   - `10` (`inc`): `A + 1`, flag = carry/overflow (`A == 15`)
   - `11` (`dec`): `A + NOT(1) + 1`, flag = borrow/underflow (`A == 0`)
-- **Outputs:** `result` (`0..15`, modulo-16), `flag` (`0` or `1`: carry/overflow for `add`/`inc`, borrow/underflow for `sub`/`dec`)
-- **Truth Table:** 1,024 rows ($16 \times 16 \times 4$). `truthTableFor('arithmetic-unit')` in `src/circuitEngine.js` enumerates every `a` (`0..15`), `b` (`0..15`), and `operation` (`add`, `sub`, `inc`, `dec`) combination. For `inc` and `dec`, `b` is still iterated across `0..15` in the full Cartesian product even though the operation output depends only on `a`.
+- **Truth Table:** 64 rows ($16 \times 4$ with `b = 0`)

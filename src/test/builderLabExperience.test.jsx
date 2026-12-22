@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import CircuitBuilderPage from '../pages/circuits/CircuitBuilderPage';
@@ -50,8 +50,9 @@ describe('Sprint E3 — Circuit Laboratory Experience', () => {
 
     expect(screen.getByRole('note', { name: /First-wire guide/i })).toBeInTheDocument();
     expect(screen.getByText(/Select or drag from an output/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Half Adder$/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^SR Latch$/i })).toBeInTheDocument();
+    const starters = screen.getByRole('region', { name: /Starter circuits/i });
+    expect(within(starters).getByRole('button', { name: /^Half Adder$/i })).toBeInTheDocument();
+    expect(within(starters).getByRole('button', { name: /^SR Latch$/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Dismiss guide/i }));
     expect(screen.queryByRole('note', { name: /First-wire guide/i })).not.toBeInTheDocument();
