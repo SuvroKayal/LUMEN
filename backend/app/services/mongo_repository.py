@@ -464,5 +464,47 @@ class MongoLearningRepository:
             ],
         }
 
+    async def revoke_token_jti(
+        self,
+        *,
+        jti: str,
+        expires_at: datetime,
+        user_id: str | None = None,
+        reason: str = "logout",
+    ) -> dict[str, Any]:
+        """Persist a revoked token identifier idempotently. Never stores raw session tokens."""
+        db = await self._db()
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+        now = datetime.now(timezone.utc)
+        await db["revoked_tokens"].update_one(
+            {"jti": jti},
+            {
+                "$setOnInsert": {
+                    "jti": jti,
+                    "expires_at": expires_at,
+                    "revoked_at": now,
+                    "user_id": user_id,
+                    "reason": reason,
+                }
+            },
+            upsert=True,
+        )
+        return {"jti": jti, "expires_at": expires_at, "revoked_at": now, "user_id": user_id, "reason": reason}
+
+    async def is_token_jti_revoked(self, jti: str) -> bool:
+        """Return True when the given token identifier is actively revoked in MongoDB."""
+        db = await self._db()
+        doc = await db["revoked_tokens"].find_one({"jti": jti})
+        if not doc:
+            return False
+        exp = doc.get("expires_at")
+        if isinstance(exp, datetime):
+            if exp.tzinfo is None:
+                exp = exp.replace(tzinfo=timezone.utc)
+            if exp <= datetime.now(timezone.utc):
+                return False
+        return True
+
 
 mongo_repo = MongoLearningRepository()

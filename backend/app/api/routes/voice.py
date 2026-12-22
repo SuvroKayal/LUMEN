@@ -14,11 +14,11 @@ from app.services.tts_service import (
 router = APIRouter(prefix="/voice", tags=["voice"])
 
 
-def _enforce_voice_auth(request: Request) -> None:
+async def _enforce_voice_auth(request: Request) -> None:
     cfg = get_tts_settings()
     has_auth_header = bool(request.headers.get("authorization", "").strip())
     if cfg.require_auth or has_auth_header:
-        require_current_student(request)
+        await require_current_student(request)
 
 
 @router.post(

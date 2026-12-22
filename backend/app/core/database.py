@@ -107,6 +107,8 @@ async def ensure_indexes(db: Any) -> None:
     await db["recommendations"].create_index([("user_id", ASCENDING), ("priority", DESCENDING)])
     await db["feedback_submissions"].create_index([("user_id", ASCENDING), ("created_at", DESCENDING)])
     await db["circuit_suggestions"].create_index([("user_id", ASCENDING), ("created_at", DESCENDING)])
+    await db["revoked_tokens"].create_index([("jti", ASCENDING)], unique=True)
+    await db["revoked_tokens"].create_index([("expires_at", ASCENDING)], expireAfterSeconds=0)
 
 
 db_manager = MongoDatabaseManager()

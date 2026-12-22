@@ -40,6 +40,15 @@ def _make_hs256_jwt(
 
 
 def test_auth_status_me_logout_and_token_validation(monkeypatch):
+    from app.core import database as core_db
+    from tests.test_mongo_and_google_auth import _FakeDB
+
+    fake_db = _FakeDB()
+
+    async def fake_get_db():
+        return fake_db
+
+    monkeypatch.setattr(core_db.db_manager, "get_db", fake_get_db)
     secret = "test-jwt-secret-not-real"
     monkeypatch.setenv("SUPABASE_URL", "https://demo.supabase.co")
     monkeypatch.setenv("SUPABASE_JWT_SECRET", secret)
@@ -158,6 +167,16 @@ def test_rs256_asymmetric_jwks_verification(monkeypatch):
     monkeypatch.delenv("SUPABASE_JWT_SECRET", raising=False)
     monkeypatch.setattr(core_auth, "_fetch_jwks", lambda _url: [jwk])
 
+    from app.core import database as core_db
+    from tests.test_mongo_and_google_auth import _FakeDB
+
+    fake_db = _FakeDB()
+
+    async def fake_get_db():
+        return fake_db
+
+    monkeypatch.setattr(core_db.db_manager, "get_db", fake_get_db)
+
     client = TestClient(create_app())
     res = client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
     assert res.status_code == 200
@@ -165,6 +184,15 @@ def test_rs256_asymmetric_jwks_verification(monkeypatch):
 
 
 def test_learning_records_mastery_evidence_ownership_and_persistence(monkeypatch, tmp_path):
+    from app.core import database as core_db
+    from tests.test_mongo_and_google_auth import _FakeDB
+
+    fake_db = _FakeDB()
+
+    async def fake_get_db():
+        return fake_db
+
+    monkeypatch.setattr(core_db.db_manager, "get_db", fake_get_db)
     secret = "test-jwt-secret-not-real"
     db_path = tmp_path / "learning.db"
     monkeypatch.setenv("SUPABASE_JWT_SECRET", secret)

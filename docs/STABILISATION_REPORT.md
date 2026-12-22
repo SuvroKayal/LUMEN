@@ -16,7 +16,7 @@
 | **S-06** | MEDIUM | Custom `headers` in `authFetch()` / `request()` could overwrite `Content-Type: application/json` | `...options` spread after `headers` | **FIXED AND VERIFIED** (Vitest + build pass) |
 | **S-07** | MEDIUM | `SignInPage.jsx` could append duplicate Google Identity Services `<script>` tags on remount | Unconditional `document.head.appendChild(script)` | **FIXED BUT NOT LIVE-VERIFIED** (no real browser click-through in sandbox) |
 | **S-01** | HIGH | Orphaned `BuilderFlowCanvas.jsx` & `BuilderFlowNode.jsx` import missing `@xyflow/react` | PR #16 removed `@xyflow/react` from `package.json` | **FIXED AND VERIFIED** (both orphaned files removed; `reactFlowAdapter.js` kept for active tests) |
-| **S-02** | HIGH | Logout token revocation stored only in process-memory dict `_REVOKED_TOKENS` | No persistent shared store wired | **IDENTIFIED BUT NOT FIXED** (requires MongoDB TTL revocation collection) |
+| **S-02** | HIGH | Logout token revocation stored only in process-memory dict `_REVOKED_TOKENS` | No persistent shared store wired | **FIXED BUT NOT LIVE-VERIFIED** (`revoked_tokens` MongoDB collection with unique `jti` + TTL `expires_at`; 103 pytest passed; live Atlas ping returned `MongoDB connection failed.`) |
 | **S-03** | HIGH | Split SQLite / MongoDB persistence inside `backend/app/api/routes/learning.py` | Incremental Phase 2 migration (`POST /events` writes SQLite, `POST /sessions` conditional, others always MongoDB) | **IDENTIFIED BUT NOT FIXED** (do not delete/migrate without approved plan) |
 | **S-04** | HIGH | Previously exposed Gemini API key requires owner confirmation of rotation | Manual external credential action | **BLOCKED** (owner action in Google AI Studio) |
 | **S-08** | MEDIUM | `attempts`, `runs`, `mistakes`, `progress` skip `CIRCUIT_BY_ID` validation | Missing allowlist check | **IDENTIFIED BUT NOT FIXED** |
@@ -57,6 +57,6 @@
 
 ## 5. Remaining Actions Before Merging / Next Phase
 1. ~~Confirm whether to remove or restore `@xyflow/react` for `BuilderFlowCanvas.jsx` / `BuilderFlowNode.jsx` (**S-01**).~~ *(Completed — orphaned files removed.)*
-2. Plan and execute MongoDB TTL token revocation (**S-02**) and `learning.py` + auxiliary SQLite consolidation (**S-03**, **S-12**).
+2. Plan and execute `learning.py` + auxiliary SQLite consolidation (**S-03**, **S-12**), and re-run live Atlas check for `revoked_tokens` (**S-02**).
 3. Confirm Gemini API key rotation in Google AI Studio (**S-04**).
 4. Complete real-browser Google Auth + desktop/mobile QA (**S-07**, **S-13**).
