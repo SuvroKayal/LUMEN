@@ -10,7 +10,7 @@
 
 | ID | Severity | Area | Summary | Status |
 |---|---|---|---|---|
-| **S-01** | **HIGH** | Frontend / Builder | Orphaned `BuilderFlowCanvas.jsx` & `BuilderFlowNode.jsx` import `@xyflow/react`, which was removed from `package.json` in PR #16. | **IDENTIFIED** *(do not delete blindly; confirm whether React Flow builder will be restored or retired)* |
+| **S-01** | **HIGH** | Frontend / Builder | Orphaned `BuilderFlowCanvas.jsx` & `BuilderFlowNode.jsx` import `@xyflow/react`, which was removed from `package.json` in PR #16. | **FIXED AND VERIFIED** *(orphaned files removed; `reactFlowAdapter.js` retained because existing tests import it)* |
 | **S-02** | **HIGH** | Backend / Auth | `POST /api/auth/logout` stores revoked tokens only in an in-memory dict (`_REVOKED_TOKENS`). Restarts or multi-worker deployments allow previously logged-out cookies to remain valid until `exp`. | **IDENTIFIED** *(requires shared MongoDB/Redis revocation store)* |
 | **S-03** | **HIGH** | Backend / Persistence | Mixed SQLite + MongoDB paths in `backend/app/api/routes/learning.py`: `POST /api/learning/events` always writes to SQLite, `POST /api/learning/sessions` checks `_use_mongo()`, while `GET /sessions`, `/attempts`, `/runs`, `/mistakes`, `/progress`, `/history`, `/saved-circuits` always call `mongo_repo`. | **IDENTIFIED** *(requires approved SQLite/Supabase → MongoDB consolidation plan)* |
 | **S-04** | **HIGH** | Security | Previously exposed Gemini API key and MongoDB Atlas password (rotated locally) require ongoing hygiene; Gemini key rotation must be confirmed by owner in Google AI Studio. | **BLOCKED (manual owner action)** |
