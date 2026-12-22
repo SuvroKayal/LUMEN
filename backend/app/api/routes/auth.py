@@ -30,10 +30,11 @@ class ProfileUpdateRequest(BaseModel):
 @router.get("/status")
 def auth_status() -> dict:
     cfg = get_auth_settings()
+    configured = bool(cfg.google_client_id and cfg.session_secret)
     return {
-        "configured": bool(cfg.google_client_id),
+        "configured": configured,
         "provider": "google",
-        "googleClientId": cfg.google_client_id or None,
+        "googleClientId": cfg.google_client_id if configured else None,
     }
 
 

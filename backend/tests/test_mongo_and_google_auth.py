@@ -268,3 +268,19 @@ def test_mongo_database_failure_returns_503(monkeypatch):
     tok = core_auth.create_session_token(user_id="usr_alice")
     res = client.get("/api/learning/history", headers={"Authorization": f"Bearer {tok}"})
     assert res.status_code == 503
+
+
+def test_auth_status_requires_both_client_id_and_session_secret(monkeypatch):
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "test-google-client-id.apps.googleusercontent.com")
+    monkeypatch.delenv("LUMEN_AUTH_SECRET", raising=False)
+    monkeypatch.delenv("SUPABASE_JWT_SECRET", raising=False)
+    res_missing_secret = client.get("/api/auth/status")
+    assert res_missing_secret.status_code == 200
+    assert res_missing_secret.json()["configured"] is False
+    assert res_missing_secret.json()["googleClientId"] is None
+
+    monkeypatch.setenv("LUMEN_AUTH_SECRET", "test-lumen-session-secret-123456")
+    res_ready = client.get("/api/auth/status")
+    assert res_ready.status_code == 200
+    assert res_ready.json()["configured"] is True
+    assert res_ready.json()["googleClientId"] == "test-google-client-id.apps.googleusercontent.com"
