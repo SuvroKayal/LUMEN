@@ -40,6 +40,15 @@ def _make_hs256_jwt(
 
 
 def test_auth_status_me_logout_and_token_validation(monkeypatch):
+    from app.core import database as core_db
+    from tests.test_mongo_and_google_auth import _FakeDB
+
+    fake_db = _FakeDB()
+
+    async def fake_get_db():
+        return fake_db
+
+    monkeypatch.setattr(core_db.db_manager, "get_db", fake_get_db)
     secret = "test-jwt-secret-not-real"
     monkeypatch.setenv("SUPABASE_URL", "https://demo.supabase.co")
     monkeypatch.setenv("SUPABASE_JWT_SECRET", secret)
@@ -158,6 +167,16 @@ def test_rs256_asymmetric_jwks_verification(monkeypatch):
     monkeypatch.delenv("SUPABASE_JWT_SECRET", raising=False)
     monkeypatch.setattr(core_auth, "_fetch_jwks", lambda _url: [jwk])
 
+    from app.core import database as core_db
+    from tests.test_mongo_and_google_auth import _FakeDB
+
+    fake_db = _FakeDB()
+
+    async def fake_get_db():
+        return fake_db
+
+    monkeypatch.setattr(core_db.db_manager, "get_db", fake_get_db)
+
     client = TestClient(create_app())
     res = client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
     assert res.status_code == 200
@@ -165,6 +184,15 @@ def test_rs256_asymmetric_jwks_verification(monkeypatch):
 
 
 def test_learning_records_mastery_evidence_ownership_and_persistence(monkeypatch, tmp_path):
+    from app.core import database as core_db
+    from tests.test_mongo_and_google_auth import _FakeDB
+
+    fake_db = _FakeDB()
+
+    async def fake_get_db():
+        return fake_db
+
+    monkeypatch.setattr(core_db.db_manager, "get_db", fake_get_db)
     secret = "test-jwt-secret-not-real"
     db_path = tmp_path / "learning.db"
     monkeypatch.setenv("SUPABASE_JWT_SECRET", secret)
@@ -254,17 +282,18 @@ def test_learning_records_mastery_evidence_ownership_and_persistence(monkeypatch
 
 
 def test_learning_database_failure_returns_503(monkeypatch):
+    from app.core import database as core_db
+
     secret = "test-jwt-secret-not-real"
     monkeypatch.setenv("SUPABASE_JWT_SECRET", secret)
     monkeypatch.delenv("SUPABASE_URL", raising=False)
 
-    class BrokenLearningStore:
-        def get_student_profile(self, _student_id: str):
-            raise learning_store.LearningStoreError("Internal /secret/learning.db failure")
+    async def broken_get_db():
+        raise core_db.DatabaseUnavailableError("Internal /secret/mongo failure")
 
-    monkeypatch.setattr("app.api.routes.learning.get_learning_store", lambda: BrokenLearningStore())
+    monkeypatch.setattr(core_db.db_manager, "get_db", broken_get_db)
     client = TestClient(create_app())
     token = _make_hs256_jwt("student-a", secret)
     res = client.get("/api/learning/profile", headers={"Authorization": f"Bearer {token}"})
     assert res.status_code == 503
-    assert "/secret/learning.db" not in res.text
+    assert "/secret/mongo" not in res.text

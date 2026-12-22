@@ -268,3 +268,72 @@ def test_mongo_database_failure_returns_503(monkeypatch):
     tok = core_auth.create_session_token(user_id="usr_alice")
     res = client.get("/api/learning/history", headers={"Authorization": f"Bearer {tok}"})
     assert res.status_code == 503
+
+
+def test_auth_status_requires_both_client_id_and_session_secret(monkeypatch):
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "test-google-client-id.apps.googleusercontent.com")
+    monkeypatch.delenv("LUMEN_AUTH_SECRET", raising=False)
+    monkeypatch.delenv("SUPABASE_JWT_SECRET", raising=False)
+    res_missing_secret = client.get("/api/auth/status")
+    assert res_missing_secret.status_code == 200
+    assert res_missing_secret.json()["configured"] is False
+    assert res_missing_secret.json()["googleClientId"] is None
+
+    monkeypatch.setenv("LUMEN_AUTH_SECRET", "test-lumen-session-secret-123456")
+    res_ready = client.get("/api/auth/status")
+    assert res_ready.status_code == 200
+    assert res_ready.json()["configured"] is True
+    assert res_ready.json()["googleClientId"] == "test-google-client-id.apps.googleusercontent.com"
+
+
+def test_learning_endpoints_reject_unknown_circuit_id(monkeypatch):
+    fake_db = _FakeDB()
+
+    async def fake_get_db():
+        return fake_db
+
+    monkeypatch.setattr(core_db.db_manager, "get_db", fake_get_db)
+    monkeypatch.setenv("LUMEN_AUTH_SECRET", "test-lumen-session-secret-123456")
+    tok = core_auth.create_session_token(user_id="usr_alice")
+    headers = {"Authorization": f"Bearer {tok}"}
+
+    assert client.post(
+        "/api/learning/attempts",
+        json={"circuitId": "unknown-circuit", "conceptKey": "k", "isCorrect": True},
+        headers=headers,
+    ).status_code == 422
+    assert client.post(
+        "/api/learning/runs",
+        json={"circuitId": "unknown-circuit", "inputs": {}, "outputs": {}},
+        headers=headers,
+    ).status_code == 422
+    assert client.post(
+        "/api/learning/mistakes",
+        json={"circuitId": "unknown-circuit", "conceptKey": "k", "mistakeCode": "m"},
+        headers=headers,
+    ).status_code == 422
+    assert client.post(
+        "/api/learning/progress",
+        json={"circuitId": "unknown-circuit", "visited": True, "completedSteps": 1},
+        headers=headers,
+    ).status_code == 422
+
+
+def test_auth_me_returns_503_when_user_lookup_db_fails(monkeypatch):
+    from app.services import mongo_repository
+
+    fake_db = _FakeDB()
+
+    async def fake_get_db():
+        return fake_db
+
+    async def broken_get_user(_user_id: str):
+        raise core_db.DatabaseUnavailableError("MongoDB read failed")
+
+    monkeypatch.setattr(core_db.db_manager, "get_db", fake_get_db)
+    monkeypatch.setattr(mongo_repository.mongo_repo, "get_user_by_id", broken_get_user)
+    monkeypatch.setenv("LUMEN_AUTH_SECRET", "test-lumen-session-secret-123456")
+    tok = core_auth.create_session_token(user_id="usr_alice")
+    res = client.get("/api/auth/me", headers={"Authorization": f"Bearer {tok}"})
+    assert res.status_code == 503
+    assert "unavailable" in res.json()["detail"].lower()

@@ -51,6 +51,16 @@ describe('LUMEN Platform — Phase B', () => {
     document.documentElement.dataset.theme = 'light';
     globalThis.fetch = vi.fn(async (url, options) => {
       const target = String(url);
+      if (target.endsWith('/api/auth/status')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ configured: false, provider: 'google', googleClientId: null }),
+        };
+      }
+      if (target.endsWith('/api/auth/me')) {
+        return { ok: false, status: 401, json: async () => ({ detail: 'Authentication required.' }) };
+      }
       if (target.endsWith('/api/instructor/explain')) {
         return {
           ok: true,
@@ -116,10 +126,12 @@ describe('LUMEN Platform — Phase B', () => {
     });
   });
 
-  it('renders public routes, redirects legacy routes, and renders 404', () => {
+  it('renders public routes, redirects legacy routes, and renders 404', async () => {
     const { container } = renderAt('/');
     expect(screen.getByRole('heading', { name: /Understand\.?\s*Explore\.?\s*Master\./i })).toBeInTheDocument();
-    expect(container.querySelector('.logic-scene-root')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(container.querySelector('.logic-scene-root')).toBeInTheDocument();
+    });
     expect(container.querySelector('.lumen-platform-wrap .plat-wordmark')).toHaveTextContent('LUMEN');
     expect(container.querySelectorAll('.gate-slab-wrap')).toHaveLength(4);
     expect(container.querySelector('.circuit-svg')).toBeNull();
@@ -153,7 +165,7 @@ describe('LUMEN Platform — Phase B', () => {
     const runBtn = await screen.findByRole('button', { name: /Run Circuit/i });
 
     // Predict matching output
-    await user.type(screen.getByLabelText('Expected Sum'), '0');
+    await user.type(await screen.findByLabelText('Expected Sum'), '0');
     await user.type(screen.getByLabelText('Expected Cout'), '1');
     await user.click(runBtn);
     await waitFor(() => {
@@ -215,7 +227,18 @@ describe('LUMEN Platform — Phase B', () => {
   });
 
   it('shows a single warning banner when offline fallback is active', async () => {
-    globalThis.fetch = vi.fn(async () => {
+    globalThis.fetch = vi.fn(async (url) => {
+      const target = String(url);
+      if (target.endsWith('/api/auth/status')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ configured: false, provider: 'google', googleClientId: null }),
+        };
+      }
+      if (target.endsWith('/api/auth/me')) {
+        return { ok: false, status: 401, json: async () => ({ detail: 'Authentication required.' }) };
+      }
       throw new Error('Network down');
     });
 

@@ -1,7 +1,9 @@
+import { lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, GitBranch } from 'lucide-react';
 import HeroBackground from './HeroBackground';
-import LogicGateScene3D from './LogicGateScene3D';
+
+const LogicGateScene3D = lazy(() => import('./LogicGateScene3D'));
 
 export default function HeroSection() {
   return (
@@ -67,7 +69,9 @@ export default function HeroSection() {
 
         {/* Right Interactive 3D Logic Gate Scene */}
         <div className="hero-3d-col">
-          <LogicGateScene3D />
+          <Suspense fallback={<div className="hero-3d-fallback" aria-label="Loading 3D logic gate preview" />}>
+            <LogicGateScene3D />
+          </Suspense>
         </div>
       </div>
     </section>

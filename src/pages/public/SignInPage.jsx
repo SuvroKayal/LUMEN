@@ -53,20 +53,29 @@ export default function SignInPage() {
       return undefined;
     }
 
-    const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client';
-    script.async = true;
-    script.defer = true;
-    script.onload = renderGoogleButton;
-    script.onerror = () => {
+    const scriptSrc = 'https://accounts.google.com/gsi/client';
+    const existingScript = document.querySelector(`script[src="${scriptSrc}"]`);
+    const handleLoad = () => renderGoogleButton();
+    const handleError = () => {
       if (!cancelled) {
         setError('Could not load Google Sign-In script. Check your network connection.');
       }
     };
-    document.head.appendChild(script);
+
+    const script = existingScript || document.createElement('script');
+    script.addEventListener('load', handleLoad);
+    script.addEventListener('error', handleError);
+    if (!existingScript) {
+      script.src = scriptSrc;
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
+    }
 
     return () => {
       cancelled = true;
+      script.removeEventListener('load', handleLoad);
+      script.removeEventListener('error', handleError);
     };
   }, [authConfigured, googleClientId, signInWithGoogle, navigate]);
 

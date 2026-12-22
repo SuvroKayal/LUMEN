@@ -6,7 +6,7 @@ from app.core.auth import (
     create_session_token,
     extract_bearer_token,
     require_current_student,
-    revoke_token,
+    revoke_token_persistent,
     verify_google_id_token,
     verify_jwt_token,
 )
@@ -30,10 +30,11 @@ class ProfileUpdateRequest(BaseModel):
 @router.get("/status")
 def auth_status() -> dict:
     cfg = get_auth_settings()
+    configured = bool(cfg.google_client_id and cfg.session_secret)
     return {
-        "configured": bool(cfg.google_client_id),
+        "configured": configured,
         "provider": "google",
-        "googleClientId": cfg.google_client_id or None,
+        "googleClientId": cfg.google_client_id if configured else None,
     }
 
 
@@ -92,8 +93,11 @@ async def google_sign_in(payload: GoogleSignInRequest, response: Response) -> di
 async def get_me(student: AuthenticatedStudent = Depends(require_current_student)) -> dict:
     try:
         user_doc = await mongo_repo.get_user_by_id(student.student_id)
-    except DatabaseUnavailableError:
-        user_doc = None
+    except DatabaseUnavailableError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Database is temporarily unavailable.",
+        ) from exc
 
     if user_doc:
         return {
@@ -135,10 +139,23 @@ async def update_me(
 
 
 @router.post("/logout", status_code=204)
-def logout(request: Request, response: Response) -> None:
+async def logout(request: Request, response: Response) -> None:
     cfg = get_auth_settings()
     token = extract_bearer_token(request)
     if token:
         student = verify_jwt_token(token, cfg)
-        revoke_token(token, student.expires_at if student else None)
+        if student:
+            try:
+                await revoke_token_persistent(
+                    token,
+                    jti=student.jti,
+                    expires_at=student.expires_at,
+                    user_id=student.student_id,
+                    reason="logout",
+                )
+            except DatabaseUnavailableError as exc:
+                raise HTTPException(
+                    status_code=503,
+                    detail="Unable to revoke session right now. Please try again.",
+                ) from exc
     response.delete_cookie(key=cfg.cookie_name, path="/")

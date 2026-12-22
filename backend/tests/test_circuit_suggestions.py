@@ -29,6 +29,15 @@ def _make_hs256_jwt(sub: str, secret: str) -> str:
 
 
 def test_suggestion_submission_persistence_and_official_library_isolation(monkeypatch, tmp_path):
+    from app.core import database as core_db
+    from tests.test_mongo_and_google_auth import _FakeDB
+
+    fake_db = _FakeDB()
+
+    async def fake_get_db():
+        return fake_db
+
+    monkeypatch.setattr(core_db.db_manager, "get_db", fake_get_db)
     secret = "test-jwt-secret-not-real"
     monkeypatch.setenv("SUPABASE_JWT_SECRET", secret)
     monkeypatch.setenv("LUMEN_SUGGESTION_DB_PATH", str(tmp_path / "suggestions.db"))
@@ -82,6 +91,15 @@ def test_suggestion_submission_persistence_and_official_library_isolation(monkey
 
 
 def test_suggestion_validation_duplicates_ownership_and_no_student_approval(monkeypatch, tmp_path):
+    from app.core import database as core_db
+    from tests.test_mongo_and_google_auth import _FakeDB
+
+    fake_db = _FakeDB()
+
+    async def fake_get_db():
+        return fake_db
+
+    monkeypatch.setattr(core_db.db_manager, "get_db", fake_get_db)
     secret = "test-jwt-secret-not-real"
     monkeypatch.setenv("SUPABASE_JWT_SECRET", secret)
     monkeypatch.setenv("LUMEN_SUGGESTION_DB_PATH", str(tmp_path / "suggestions_sec.db"))

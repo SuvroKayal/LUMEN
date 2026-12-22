@@ -58,10 +58,11 @@ export function validateCircuitInputs(circuitId, inputs) {
 }
 
 async function request(path, options = {}) {
+  const { headers, ...rest } = options;
   const response = await fetch(`${API_BASE}${path}`, {
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-    ...options,
+    ...rest,
+    headers: { 'Content-Type': 'application/json', ...(headers || {}) },
   });
 
   let payload = null;

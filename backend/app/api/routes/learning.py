@@ -5,8 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.circuits.registry import CIRCUIT_BY_ID
 from app.core.auth import AuthenticatedStudent, require_current_student
-from app.core.config import get_mongo_settings
-from app.core.database import DatabaseUnavailableError, db_manager
+from app.core.database import DatabaseUnavailableError
 from app.schemas.learning import (
     AdaptiveTeacherContextResponse,
     LearningEventRequest,
@@ -15,15 +14,9 @@ from app.schemas.learning import (
     LearningSessionResponse,
     LocalProgressImportRequest,
 )
-from app.services.adaptive_foundation import build_adaptive_teacher_context
-from app.services.learning_store import LearningStoreError, get_learning_store
 from app.services.mongo_repository import mongo_repo
 
 router = APIRouter(prefix="/learning", tags=["learning"])
-
-
-def _use_mongo() -> bool:
-    return bool(get_mongo_settings().uri or db_manager.is_connected)
 
 
 class AttemptCreateRequest(BaseModel):
@@ -79,15 +72,10 @@ async def create_learning_session(
     circuit_id = payload.activeCircuitId.strip() if payload.activeCircuitId else None
     if circuit_id and circuit_id not in CIRCUIT_BY_ID:
         raise HTTPException(status_code=422, detail=f"Unknown circuitId '{circuit_id}'.")
-    if _use_mongo():
-        try:
-            return await mongo_repo.create_session(student.student_id, circuit_id)
-        except DatabaseUnavailableError:
-            raise HTTPException(status_code=503, detail="Database is temporarily unavailable.")
     try:
-        return get_learning_store().create_session(student.student_id, circuit_id)
-    except LearningStoreError:
-        raise HTTPException(status_code=503, detail="Learning storage temporarily unavailable.")
+        return await mongo_repo.create_session(student.student_id, circuit_id)
+    except DatabaseUnavailableError:
+        raise HTTPException(status_code=503, detail="Database is temporarily unavailable.")
 
 
 @router.get("/sessions")
@@ -104,7 +92,7 @@ async def list_learning_sessions(
 
 
 @router.post("/events", response_model=LearningEventResponse, status_code=201)
-def record_learning_event(
+async def record_learning_event(
     payload: LearningEventRequest,
     student: AuthenticatedStudent = Depends(require_current_student),
 ):
@@ -112,9 +100,8 @@ def record_learning_event(
     if circuit_id not in CIRCUIT_BY_ID:
         raise HTTPException(status_code=422, detail=f"Unknown circuitId '{circuit_id}'.")
     try:
-        store = get_learning_store()
-        return store.record_event(
-            student_id=student.student_id,
+        return await mongo_repo.record_learning_event(
+            user_id=student.student_id,
             session_id=payload.sessionId,
             circuit_id=circuit_id,
             concept_key=payload.conceptKey.strip(),
@@ -126,8 +113,8 @@ def record_learning_event(
             misconception_code=payload.misconceptionCode,
             context=payload.context,
         )
-    except LearningStoreError:
-        raise HTTPException(status_code=503, detail="Learning storage temporarily unavailable.")
+    except DatabaseUnavailableError:
+        raise HTTPException(status_code=503, detail="Database is temporarily unavailable.")
 
 
 @router.post("/attempts", status_code=201)
@@ -135,11 +122,14 @@ async def record_attempt(
     payload: AttemptCreateRequest,
     student: AuthenticatedStudent = Depends(require_current_student),
 ) -> dict:
+    circuit_id = payload.circuitId.strip()
+    if circuit_id not in CIRCUIT_BY_ID:
+        raise HTTPException(status_code=422, detail=f"Unknown circuitId '{circuit_id}'.")
     try:
         return await mongo_repo.record_attempt(
             user_id=student.student_id,
             session_id=payload.sessionId,
-            circuit_id=payload.circuitId.strip(),
+            circuit_id=circuit_id,
             concept_key=payload.conceptKey.strip(),
             question_id=payload.questionId,
             is_correct=payload.isCorrect,
@@ -156,10 +146,13 @@ async def record_circuit_run(
     payload: CircuitRunCreateRequest,
     student: AuthenticatedStudent = Depends(require_current_student),
 ) -> dict:
+    circuit_id = payload.circuitId.strip()
+    if circuit_id not in CIRCUIT_BY_ID:
+        raise HTTPException(status_code=422, detail=f"Unknown circuitId '{circuit_id}'.")
     try:
         return await mongo_repo.record_circuit_run(
             user_id=student.student_id,
-            circuit_id=payload.circuitId.strip(),
+            circuit_id=circuit_id,
             inputs=payload.inputs,
             outputs=payload.outputs,
             matched_prediction=payload.matchedPrediction,
@@ -173,10 +166,13 @@ async def record_mistake(
     payload: MistakeCreateRequest,
     student: AuthenticatedStudent = Depends(require_current_student),
 ) -> dict:
+    circuit_id = payload.circuitId.strip()
+    if circuit_id not in CIRCUIT_BY_ID:
+        raise HTTPException(status_code=422, detail=f"Unknown circuitId '{circuit_id}'.")
     try:
         return await mongo_repo.record_mistake(
             user_id=student.student_id,
-            circuit_id=payload.circuitId.strip(),
+            circuit_id=circuit_id,
             concept_key=payload.conceptKey.strip(),
             mistake_code=payload.mistakeCode.strip(),
             misconception_code=payload.misconceptionCode,
@@ -191,10 +187,13 @@ async def upsert_lesson_progress(
     payload: LessonProgressRequest,
     student: AuthenticatedStudent = Depends(require_current_student),
 ) -> dict:
+    circuit_id = payload.circuitId.strip()
+    if circuit_id not in CIRCUIT_BY_ID:
+        raise HTTPException(status_code=422, detail=f"Unknown circuitId '{circuit_id}'.")
     try:
         return await mongo_repo.upsert_lesson_progress(
             user_id=student.student_id,
-            circuit_id=payload.circuitId.strip(),
+            circuit_id=circuit_id,
             visited=payload.visited,
             completed_steps=payload.completedSteps,
         )
@@ -263,39 +262,31 @@ async def delete_saved_circuit(
 
 @router.get("/profile")
 async def get_learning_profile(student: AuthenticatedStudent = Depends(require_current_student)) -> dict:
-    if _use_mongo():
-        try:
-            return await mongo_repo.get_student_profile(student.student_id)
-        except DatabaseUnavailableError:
-            raise HTTPException(status_code=503, detail="Database is temporarily unavailable.")
     try:
-        store = get_learning_store()
-        return store.get_student_profile(student.student_id)
-    except LearningStoreError:
-        raise HTTPException(status_code=503, detail="Learning storage temporarily unavailable.")
+        return await mongo_repo.get_student_profile(student.student_id)
+    except DatabaseUnavailableError:
+        raise HTTPException(status_code=503, detail="Database is temporarily unavailable.")
 
 
 @router.get("/adaptive-context", response_model=AdaptiveTeacherContextResponse)
-def get_adaptive_context(student: AuthenticatedStudent = Depends(require_current_student)):
+async def get_adaptive_context(student: AuthenticatedStudent = Depends(require_current_student)):
     try:
-        store = get_learning_store()
-        return build_adaptive_teacher_context(student.student_id, store)
-    except LearningStoreError:
-        raise HTTPException(status_code=503, detail="Learning storage temporarily unavailable.")
+        return await mongo_repo.get_adaptive_teacher_context(student.student_id)
+    except DatabaseUnavailableError:
+        raise HTTPException(status_code=503, detail="Database is temporarily unavailable.")
 
 
 @router.post("/import-local")
-def import_local_progress(
+async def import_local_progress(
     payload: LocalProgressImportRequest,
     student: AuthenticatedStudent = Depends(require_current_student),
 ) -> dict:
     try:
-        store = get_learning_store()
         imported_circuits = 0
         for cid in payload.circuitsVisited:
             if cid in CIRCUIT_BY_ID:
-                store.record_event(
-                    student_id=student.student_id,
+                await mongo_repo.record_learning_event(
+                    user_id=student.student_id,
                     session_id=None,
                     circuit_id=cid,
                     concept_key=cid,
@@ -309,5 +300,5 @@ def import_local_progress(
                 )
                 imported_circuits += 1
         return {"importedCircuits": imported_circuits, "status": "imported"}
-    except LearningStoreError:
-        raise HTTPException(status_code=503, detail="Learning storage temporarily unavailable.")
+    except DatabaseUnavailableError:
+        raise HTTPException(status_code=503, detail="Database is temporarily unavailable.")

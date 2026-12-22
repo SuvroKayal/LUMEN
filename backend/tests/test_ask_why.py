@@ -78,6 +78,15 @@ def test_ask_why_gemini_failure_falls_back_without_leaking_key(monkeypatch):
 
 
 def test_ask_why_personalized_isolation_and_no_invented_mastery(monkeypatch, tmp_path):
+    from app.core import database as core_db
+    from tests.test_mongo_and_google_auth import _FakeDB
+
+    fake_db = _FakeDB()
+
+    async def fake_get_db():
+        return fake_db
+
+    monkeypatch.setattr(core_db.db_manager, "get_db", fake_get_db)
     rate_limiter.reset_memory_rate_limiter()
     jwt_secret = "test-jwt-secret-not-real"
     monkeypatch.setenv("SUPABASE_JWT_SECRET", jwt_secret)

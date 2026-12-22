@@ -96,6 +96,8 @@ async def ensure_indexes(db: Any) -> None:
     await db["users"].create_index([("email", ASCENDING)], unique=True)
 
     await db["learning_sessions"].create_index([("user_id", ASCENDING), ("started_at", DESCENDING)])
+    await db["learning_events"].create_index([("user_id", ASCENDING), ("created_at", DESCENDING)])
+    await db["learning_events"].create_index([("user_id", ASCENDING), ("circuit_id", ASCENDING), ("event_type", ASCENDING)])
     await db["attempts"].create_index([("user_id", ASCENDING), ("concept_key", ASCENDING), ("created_at", DESCENDING)])
     await db["attempts"].create_index([("user_id", ASCENDING), ("circuit_id", ASCENDING), ("created_at", DESCENDING)])
     await db["circuit_runs"].create_index([("user_id", ASCENDING), ("circuit_id", ASCENDING), ("created_at", DESCENDING)])
@@ -107,6 +109,8 @@ async def ensure_indexes(db: Any) -> None:
     await db["recommendations"].create_index([("user_id", ASCENDING), ("priority", DESCENDING)])
     await db["feedback_submissions"].create_index([("user_id", ASCENDING), ("created_at", DESCENDING)])
     await db["circuit_suggestions"].create_index([("user_id", ASCENDING), ("created_at", DESCENDING)])
+    await db["revoked_tokens"].create_index([("jti", ASCENDING)], unique=True)
+    await db["revoked_tokens"].create_index([("expires_at", ASCENDING)], expireAfterSeconds=0)
 
 
 db_manager = MongoDatabaseManager()

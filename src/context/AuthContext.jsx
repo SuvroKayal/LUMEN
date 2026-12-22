@@ -10,6 +10,7 @@ const AuthContext = createContext({
   user: null,
   loading: false,
   authConfigured: false,
+  authUnavailable: false,
   googleClientId: null,
   authError: null,
   signInWithGoogle: async () => null,
@@ -21,6 +22,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [authConfigured, setAuthConfigured] = useState(false);
+  const [authUnavailable, setAuthUnavailable] = useState(false);
   const [googleClientId, setGoogleClientId] = useState(null);
   const [authError, setAuthError] = useState(null);
 
@@ -28,8 +30,16 @@ export function AuthProvider({ children }) {
     setLoading(true);
     try {
       const status = await fetchAuthStatus();
+      const unavailable = Boolean(status.unavailable);
+      setAuthUnavailable(unavailable);
       setAuthConfigured(Boolean(status.configured));
       setGoogleClientId(status.googleClientId || null);
+
+      if (unavailable) {
+        setUser(null);
+        setAuthError('Authentication service is temporarily unavailable.');
+        return;
+      }
 
       const me = await fetchCurrentUser();
       if (me.authenticated && me.user) {
@@ -37,9 +47,12 @@ export function AuthProvider({ children }) {
         setAuthError(null);
       } else {
         setUser(null);
+        setAuthError(null);
       }
     } catch {
+      setAuthUnavailable(true);
       setUser(null);
+      setAuthError('Authentication service is temporarily unavailable.');
     } finally {
       setLoading(false);
     }
@@ -70,6 +83,7 @@ export function AuthProvider({ children }) {
         user,
         loading,
         authConfigured,
+        authUnavailable,
         googleClientId,
         authError,
         signInWithGoogle,

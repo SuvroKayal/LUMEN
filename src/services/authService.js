@@ -1,13 +1,14 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
 
 async function authFetch(path, options = {}) {
+  const { headers, ...rest } = options;
   const response = await fetch(`${API_BASE}${path}`, {
     credentials: 'include',
+    ...rest,
     headers: {
       'Content-Type': 'application/json',
-      ...(options.headers || {}),
+      ...(headers || {}),
     },
-    ...options,
   });
 
   let payload = null;
@@ -24,11 +25,11 @@ export async function fetchAuthStatus() {
   try {
     const res = await authFetch('/auth/status', { method: 'GET' });
     if (!res.ok || !res.payload || typeof res.payload.configured !== 'boolean') {
-      return { configured: false, provider: 'google', googleClientId: null };
+      return { configured: false, provider: 'google', googleClientId: null, unavailable: true };
     }
-    return res.payload;
+    return { ...res.payload, unavailable: false };
   } catch {
-    return { configured: false, provider: 'google', googleClientId: null };
+    return { configured: false, provider: 'google', googleClientId: null, unavailable: true };
   }
 }
 

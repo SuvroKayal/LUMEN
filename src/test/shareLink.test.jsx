@@ -34,6 +34,20 @@ describe('Circuit Sharing & Copy Link', () => {
 
   it('copies link to clipboard on success, falls back on failure, and opens intended circuit', async () => {
     const user = userEvent.setup();
+    globalThis.fetch = vi.fn(async (url) => {
+      const target = String(url);
+      if (target.endsWith('/api/auth/status')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ configured: false, provider: 'google', googleClientId: null }),
+        };
+      }
+      if (target.endsWith('/api/auth/me')) {
+        return { ok: false, status: 401, json: async () => ({ detail: 'Authentication required.' }) };
+      }
+      return { ok: true, status: 200, json: async () => ({}) };
+    });
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText },
@@ -46,7 +60,7 @@ describe('Circuit Sharing & Copy Link', () => {
       </MemoryRouter>
     );
 
-    await user.click(screen.getByRole('button', { name: /copy share link/i }));
+    await user.click(await screen.findByRole('button', { name: /copy share link/i }));
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledTimes(1);
     });
@@ -56,7 +70,7 @@ describe('Circuit Sharing & Copy Link', () => {
 
     // Clipboard failure shows manual URL fallback
     writeText.mockRejectedValueOnce(new Error('Permission denied'));
-    await user.click(screen.getByRole('button', { name: /copy share link/i }));
+    await user.click(await screen.findByRole('button', { name: /copy share link/i }));
     await waitFor(() => {
       expect(screen.getByText(/clipboard unavailable — copy link manually/i)).toBeInTheDocument();
     });

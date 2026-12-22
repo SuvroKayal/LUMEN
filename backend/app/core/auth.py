@@ -5,12 +5,16 @@ import json
 import threading
 import time
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Any
+from uuid import uuid4
 
 import httpx
 from fastapi import HTTPException, Request
 
 from app.core.config import AuthSettings, get_auth_settings, get_cors_origins
+from app.core.database import DatabaseUnavailableError
+from app.services.mongo_repository import mongo_repo
 
 # P-256 curve parameters (FIPS 186-4 / SEC1) for ES256 verification
 _P256_P = 0xFFFFFFFF00000001000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFF
@@ -29,10 +33,8 @@ class AuthenticatedStudent:
     student_id: str
     token_hash: str
     expires_at: float | None = None
+    jti: str | None = None
 
-
-_REVOKED_LOCK = threading.Lock()
-_REVOKED_TOKENS: dict[str, float] = {}
 
 _JWKS_LOCK = threading.Lock()
 _JWKS_CACHE: dict[str, tuple[float, list[dict[str, Any]]]] = {}
@@ -138,28 +140,38 @@ def _fetch_jwks(jwks_url: str) -> list[dict[str, Any]]:
     return keys
 
 
-def revoke_token(token: str, expires_at: float | None = None) -> None:
-    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
-    exp = expires_at if expires_at is not None else time.time() + 3600.0
-    now = time.time()
-    with _REVOKED_LOCK:
-        # Prune expired revocations
-        expired = [k for k, v in _REVOKED_TOKENS.items() if v < now]
-        for k in expired:
-            del _REVOKED_TOKENS[k]
-        _REVOKED_TOKENS[token_hash] = exp
+def get_token_jti(token: str, claims: dict[str, Any] | None = None) -> str:
+    """Return a non-raw unique revocation identifier for a token (prefers JWT jti claim)."""
+    if claims:
+        raw_jti = claims.get("jti")
+        if isinstance(raw_jti, str) and raw_jti.strip():
+            return raw_jti.strip()
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-def is_token_revoked(token: str) -> bool:
-    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
-    with _REVOKED_LOCK:
-        exp = _REVOKED_TOKENS.get(token_hash)
-        if exp is None:
-            return False
-        if exp < time.time():
-            del _REVOKED_TOKENS[token_hash]
-            return False
-        return True
+async def revoke_token_persistent(
+    token: str,
+    *,
+    jti: str | None = None,
+    expires_at: float | None = None,
+    user_id: str | None = None,
+    reason: str = "logout",
+) -> None:
+    """Persist token revocation in MongoDB keyed by jti (or SHA-256 hash for legacy tokens)."""
+    revocation_id = (jti or "").strip() or get_token_jti(token)
+    exp_ts = expires_at if expires_at is not None else time.time() + 3600.0
+    exp_dt = datetime.fromtimestamp(exp_ts, tz=timezone.utc)
+    await mongo_repo.revoke_token_jti(
+        jti=revocation_id,
+        expires_at=exp_dt,
+        user_id=user_id,
+        reason=reason,
+    )
+
+
+async def is_token_jti_revoked_persistent(jti: str) -> bool:
+    """Check whether a token identifier is revoked in MongoDB."""
+    return await mongo_repo.is_token_jti_revoked(jti)
 
 
 def _b64url_encode(raw: bytes) -> str:
@@ -179,6 +191,7 @@ def create_session_token(
     now = int(time.time())
     header = {"alg": "HS256", "typ": "JWT"}
     payload = {
+        "jti": uuid4().hex,
         "sub": user_id,
         "email": email,
         "name": display_name,
@@ -244,8 +257,6 @@ def verify_google_id_token(id_token: str, settings: AuthSettings | None = None) 
 
 def verify_jwt_token(token: str, settings: AuthSettings | None = None) -> AuthenticatedStudent | None:
     cfg = settings or get_auth_settings()
-    if is_token_revoked(token):
-        return None
 
     parts = token.split(".")
     if len(parts) != 3:
@@ -319,6 +330,7 @@ def verify_jwt_token(token: str, settings: AuthSettings | None = None) -> Authen
             student_id=sub.strip(),
             token_hash=hashlib.sha256(token.encode("utf-8")).hexdigest()[:16],
             expires_at=float(exp),
+            jti=get_token_jti(token, claims),
         )
     except Exception:
         return None
@@ -354,12 +366,38 @@ def extract_verified_student_id(request: Request) -> str | None:
     return student.student_id if student else None
 
 
-def require_current_student(request: Request) -> AuthenticatedStudent:
+async def extract_verified_student_id_async(request: Request) -> str | None:
+    token = extract_bearer_token(request)
+    if not token:
+        return None
+    student = verify_jwt_token(token)
+    if not student or not student.jti:
+        return None
+    try:
+        if await is_token_jti_revoked_persistent(student.jti):
+            return None
+    except DatabaseUnavailableError:
+        # Fail closed: never treat an unverifiable token as authenticated.
+        return None
+    return student.student_id
+
+
+async def require_current_student(request: Request) -> AuthenticatedStudent:
     _check_cookie_csrf(request)
     token = extract_bearer_token(request)
     if not token:
         raise HTTPException(status_code=401, detail="Authentication required.")
     student = verify_jwt_token(token)
     if not student:
+        raise HTTPException(status_code=401, detail="Invalid or expired session token.")
+    revocation_id = student.jti or get_token_jti(token)
+    try:
+        revoked = await is_token_jti_revoked_persistent(revocation_id)
+    except DatabaseUnavailableError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Authentication revocation service is temporarily unavailable.",
+        ) from exc
+    if revoked:
         raise HTTPException(status_code=401, detail="Invalid or expired session token.")
     return student
