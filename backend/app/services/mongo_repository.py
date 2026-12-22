@@ -261,7 +261,7 @@ class MongoLearningRepository:
             await db["misconceptions"].update_one(
                 {"user_id": user_id, "misconception_code": misconception_code},
                 {
-                    "$set": {"circuit_id": circuit_id, "last_seen_at": now},
+                    "$set": {"circuit_id": circuit_id, "concept_key": concept_key, "last_seen_at": now},
                     "$inc": {"occurrence_count": 1},
                     "$setOnInsert": {"first_seen_at": now},
                 },
@@ -462,6 +462,174 @@ class MongoLearningRepository:
                 }
                 for a in recent_attempts
             ],
+        }
+
+    async def record_learning_event(
+        self,
+        *,
+        user_id: str,
+        session_id: str | None,
+        circuit_id: str,
+        concept_key: str,
+        event_type: str,
+        question_id: str | None = None,
+        is_correct: bool | None = None,
+        hint_used: bool = False,
+        mistake_code: str | None = None,
+        misconception_code: str | None = None,
+        context: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Persist a learning event in MongoDB and update derived mastery/progress records."""
+        db = await self._db()
+        now = _now_iso()
+        event_id = f"evt_{uuid4().hex[:12]}"
+        doc = {
+            "_id": event_id,
+            "event_id": event_id,
+            "user_id": user_id,
+            "session_id": session_id,
+            "circuit_id": circuit_id,
+            "concept_key": concept_key,
+            "event_type": event_type,
+            "question_id": question_id,
+            "is_correct": is_correct,
+            "hint_used": hint_used,
+            "mistake_code": mistake_code,
+            "misconception_code": misconception_code,
+            "context": dict(context or {}),
+            "created_at": now,
+        }
+        await db["learning_events"].insert_one(doc)
+
+        if event_type in ("question_attempt", "challenge_attempt") and is_correct is not None:
+            await self.record_attempt(
+                user_id=user_id,
+                session_id=session_id,
+                circuit_id=circuit_id,
+                concept_key=concept_key,
+                question_id=question_id,
+                is_correct=bool(is_correct),
+                hint_used=hint_used,
+                mistake_code=mistake_code,
+                misconception_code=misconception_code,
+            )
+        elif event_type == "circuit_visit":
+            await self.upsert_lesson_progress(user_id=user_id, circuit_id=circuit_id, visited=True)
+
+        return {
+            "id": event_id,
+            "circuitId": circuit_id,
+            "conceptKey": concept_key,
+            "eventType": event_type,
+            "createdAt": now,
+        }
+
+    async def get_adaptive_teacher_context(self, user_id: str) -> dict[str, Any]:
+        """Build evidence-only adaptive context strictly from MongoDB records."""
+        db = await self._db()
+        mastery_docs = await db["concept_mastery"].find({"user_id": user_id}).to_list(length=100)
+        misconception_docs = await db["misconceptions"].find({"user_id": user_id}).to_list(length=100)
+        recent_events = await (
+            db["learning_events"].find({"user_id": user_id}).sort("created_at", -1).limit(20).to_list(length=20)
+        )
+        if not recent_events:
+            recent_events = await (
+                db["attempts"].find({"user_id": user_id}).sort("created_at", -1).limit(20).to_list(length=20)
+            )
+
+        mastery_items: list[dict[str, Any]] = []
+        for m in mastery_docs:
+            total = int(m.get("attempts_count", 0))
+            correct = int(m.get("correct_count", 0))
+            hints = int(m.get("hints_used_count", 0))
+            if total < 3:
+                score = None
+                status = "insufficient_data"
+            else:
+                score = round(correct / total, 4)
+                if score >= 0.80:
+                    status = "mastered"
+                elif score >= 0.60:
+                    status = "developing"
+                else:
+                    status = "emerging"
+            mastery_items.append(
+                {
+                    "conceptKey": m.get("concept_key", ""),
+                    "circuitId": m.get("circuit_id"),
+                    "attemptsTotal": total,
+                    "attemptsCorrect": correct,
+                    "hintsUsedTotal": hints,
+                    "masteryScore": score,
+                    "evidenceStatus": status,
+                    "updatedAt": m.get("updated_at") or _now_iso(),
+                }
+            )
+
+        strengths = [i for i in mastery_items if i["masteryScore"] is not None and i["masteryScore"] >= 0.80]
+        weak_concepts = [i for i in mastery_items if i["masteryScore"] is not None and i["masteryScore"] < 0.60]
+        insufficient_data = [i for i in mastery_items if i["evidenceStatus"] == "insufficient_data"]
+
+        misconceptions: list[dict[str, Any]] = []
+        for mc in misconception_docs:
+            occ = int(mc.get("occurrence_count", 0))
+            misconceptions.append(
+                {
+                    "misconceptionCode": mc.get("misconception_code", ""),
+                    "conceptKey": mc.get("concept_key") or mc.get("circuit_id", ""),
+                    "circuitId": mc.get("circuit_id", ""),
+                    "occurrenceCount": occ,
+                    "status": "verified" if occ >= 2 else "suspected",
+                    "firstSeenAt": mc.get("first_seen_at") or _now_iso(),
+                    "lastSeenAt": mc.get("last_seen_at") or _now_iso(),
+                }
+            )
+
+        repeated_mistakes = [m for m in misconceptions if m["status"] == "verified"]
+        suspected_mistakes = [m for m in misconceptions if m["status"] == "suspected"]
+
+        recommendations: list[dict[str, Any]] = []
+        for item in weak_concepts[:3]:
+            recommendations.append(
+                {
+                    "circuitId": item["circuitId"],
+                    "conceptKey": item["conceptKey"],
+                    "reason": "observed_low_mastery",
+                    "priority": 1,
+                }
+            )
+        for misc in repeated_mistakes[:3]:
+            recommendations.append(
+                {
+                    "circuitId": misc["circuitId"],
+                    "conceptKey": misc["conceptKey"],
+                    "reason": f"verified_misconception:{misc['misconceptionCode']}",
+                    "priority": 1,
+                }
+            )
+
+        return {
+            "studentId": user_id,
+            "strengths": strengths,
+            "weakConcepts": weak_concepts,
+            "insufficientDataConcepts": insufficient_data,
+            "repeatedMistakes": repeated_mistakes,
+            "suspectedMistakes": suspected_mistakes,
+            "recentAttempts": [
+                {
+                    "conceptKey": ev.get("concept_key"),
+                    "circuitId": ev.get("circuit_id"),
+                    "eventType": ev.get("event_type", "attempt"),
+                    "isCorrect": ev.get("is_correct"),
+                    "createdAt": ev.get("created_at"),
+                }
+                for ev in recent_events
+            ],
+            "recommendations": recommendations,
+            "evidencePolicy": (
+                "Mastery scores are computed only when attemptsTotal >= 3; "
+                "concepts with fewer than 3 attempts report masteryScore=null."
+            ),
         }
 
     async def revoke_token_jti(

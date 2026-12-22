@@ -96,6 +96,8 @@ async def ensure_indexes(db: Any) -> None:
     await db["users"].create_index([("email", ASCENDING)], unique=True)
 
     await db["learning_sessions"].create_index([("user_id", ASCENDING), ("started_at", DESCENDING)])
+    await db["learning_events"].create_index([("user_id", ASCENDING), ("created_at", DESCENDING)])
+    await db["learning_events"].create_index([("user_id", ASCENDING), ("circuit_id", ASCENDING), ("event_type", ASCENDING)])
     await db["attempts"].create_index([("user_id", ASCENDING), ("concept_key", ASCENDING), ("created_at", DESCENDING)])
     await db["attempts"].create_index([("user_id", ASCENDING), ("circuit_id", ASCENDING), ("created_at", DESCENDING)])
     await db["circuit_runs"].create_index([("user_id", ASCENDING), ("circuit_id", ASCENDING), ("created_at", DESCENDING)])

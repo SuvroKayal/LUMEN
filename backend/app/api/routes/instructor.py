@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from app.circuits.graph_engine import simulate_circuit_graph
 from app.circuits.registry import CIRCUIT_BY_ID
-from app.core.auth import extract_verified_student_id
+from app.core.auth import extract_verified_student_id, extract_verified_student_id_async
 from app.core.config import get_mongo_settings
 from app.core.database import DatabaseUnavailableError, db_manager
 from app.schemas.instructor import (
@@ -17,7 +17,6 @@ from app.schemas.instructor import (
 )
 from app.services.adaptive_foundation import build_adaptive_teacher_context
 from app.services.ai_teaching_service import explain_operation_with_ai
-from app.services.learning_store import LearningStoreError, get_learning_store
 from app.services.mongo_repository import mongo_repo
 from app.services.rate_limiter import enforce_instructor_rate_limit
 from app.services.simulation_service import run_simulation
@@ -39,7 +38,7 @@ def explain_operation(payload: InstructorExplainRequest):
     response_model=AskWhyResponse,
     dependencies=[Depends(enforce_instructor_rate_limit)],
 )
-def ask_why(payload: AskWhyRequest, request: Request):
+async def ask_why(payload: AskWhyRequest, request: Request):
     circuit = CIRCUIT_BY_ID.get(payload.circuitId)
     if not circuit:
         raise HTTPException(status_code=404, detail=f"Unknown circuit '{payload.circuitId}'.")
@@ -63,23 +62,22 @@ def ask_why(payload: AskWhyRequest, request: Request):
             "expression": circuit["rule"],
         }
 
-    student_id = extract_verified_student_id(request)
+    student_id = await extract_verified_student_id_async(request)
     adaptive_ctx = None
     personalized = False
     level = payload.level or "standard"
 
     if student_id:
         try:
-            store = get_learning_store()
-            adaptive_ctx = build_adaptive_teacher_context(student_id, store)
+            adaptive_ctx = await mongo_repo.get_adaptive_teacher_context(student_id)
             personalized = True
             if payload.level is None and any(
                 w.get("circuitId") == payload.circuitId for w in adaptive_ctx.get("weakConcepts", [])
             ):
                 level = "simplified"
             # Record explanation_viewed event without inflating concept_mastery.
-            store.record_event(
-                student_id=student_id,
+            await mongo_repo.record_learning_event(
+                user_id=student_id,
                 session_id=None,
                 circuit_id=payload.circuitId,
                 concept_key=selected_op.get("operationId", payload.circuitId),
@@ -91,7 +89,7 @@ def ask_why(payload: AskWhyRequest, request: Request):
                 misconception_code=None,
                 context={"question": payload.question} if payload.question else {},
             )
-        except LearningStoreError:
+        except DatabaseUnavailableError:
             adaptive_ctx = None
 
     explain_payload = {
@@ -178,31 +176,22 @@ async def graph_explain(payload: GraphExplainRequest, request: Request):
         else "Custom circuit graph",
     }
 
-    student_id = extract_verified_student_id(request)
+    student_id = await extract_verified_student_id_async(request)
     adaptive_ctx = None
     personalized = False
     misconception_note = None
     if student_id:
         try:
-            if get_mongo_settings().uri or db_manager.is_connected:
-                profile = await mongo_repo.get_student_profile(student_id)
-                repeated = [m["misconceptionCode"] for m in profile.get("repeatedMistakes", []) if m.get("count", 1) >= 2]
-                adaptive_ctx = {
-                    "weakConcepts": [w["conceptKey"] for w in profile.get("weakConcepts", [])],
-                    "repeatedMistakes": repeated,
-                }
-            else:
-                store = get_learning_store()
-                raw_ctx = build_adaptive_teacher_context(student_id, store)
-                repeated = [m["misconceptionCode"] for m in raw_ctx.get("repeatedMistakes", [])]
-                adaptive_ctx = {
-                    "weakConcepts": [w["conceptKey"] for w in raw_ctx.get("weakConcepts", [])],
-                    "repeatedMistakes": repeated,
-                }
+            raw_ctx = await mongo_repo.get_adaptive_teacher_context(student_id)
+            repeated = [m["misconceptionCode"] for m in raw_ctx.get("repeatedMistakes", [])]
+            adaptive_ctx = {
+                "weakConcepts": [w["conceptKey"] for w in raw_ctx.get("weakConcepts", [])],
+                "repeatedMistakes": repeated,
+            }
             personalized = True
             if repeated:
                 misconception_note = f"Inferred recurring misconception from prior attempts: {', '.join(repeated)}."
-        except (LearningStoreError, DatabaseUnavailableError):
+        except DatabaseUnavailableError:
             adaptive_ctx = None
 
     explain_payload = {

@@ -282,17 +282,18 @@ def test_learning_records_mastery_evidence_ownership_and_persistence(monkeypatch
 
 
 def test_learning_database_failure_returns_503(monkeypatch):
+    from app.core import database as core_db
+
     secret = "test-jwt-secret-not-real"
     monkeypatch.setenv("SUPABASE_JWT_SECRET", secret)
     monkeypatch.delenv("SUPABASE_URL", raising=False)
 
-    class BrokenLearningStore:
-        def get_student_profile(self, _student_id: str):
-            raise learning_store.LearningStoreError("Internal /secret/learning.db failure")
+    async def broken_get_db():
+        raise core_db.DatabaseUnavailableError("Internal /secret/mongo failure")
 
-    monkeypatch.setattr("app.api.routes.learning.get_learning_store", lambda: BrokenLearningStore())
+    monkeypatch.setattr(core_db.db_manager, "get_db", broken_get_db)
     client = TestClient(create_app())
     token = _make_hs256_jwt("student-a", secret)
     res = client.get("/api/learning/profile", headers={"Authorization": f"Bearer {token}"})
     assert res.status_code == 503
-    assert "/secret/learning.db" not in res.text
+    assert "/secret/mongo" not in res.text
