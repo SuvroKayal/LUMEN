@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import HomePage from '../pages/public/HomePage';
@@ -8,8 +9,9 @@ import LibraryPage from '../pages/workspace/LibraryPage';
 import FeedbackPage from '../pages/workspace/FeedbackPage';
 import ProfilePage from '../pages/workspace/ProfilePage';
 import NotFoundPage from '../pages/workspace/NotFoundPage';
-import CircuitPage from '../pages/circuits/CircuitPage';
-import CircuitBuilderPage from '../pages/circuits/CircuitBuilderPage';
+
+const CircuitPage = lazy(() => import('../pages/circuits/CircuitPage'));
+const CircuitBuilderPage = lazy(() => import('../pages/circuits/CircuitBuilderPage'));
 
 function LegacyCircuitRedirect() {
   const { circuitId } = useParams();
@@ -79,7 +81,9 @@ export default function AppRoutes() {
           path="/app/builder"
           element={
             <ProtectedAppRoute>
-              <CircuitBuilderPage />
+              <Suspense fallback={<main className="workspace-content" role="status">Loading Circuit Builder…</main>}>
+                <CircuitBuilderPage />
+              </Suspense>
             </ProtectedAppRoute>
           }
         />
@@ -87,7 +91,9 @@ export default function AppRoutes() {
           path="/app/circuit/:circuitId"
           element={
             <ProtectedAppRoute>
-              <CircuitPage />
+              <Suspense fallback={<main className="workspace-content" role="status">Loading circuit workspace…</main>}>
+                <CircuitPage />
+              </Suspense>
             </ProtectedAppRoute>
           }
         />

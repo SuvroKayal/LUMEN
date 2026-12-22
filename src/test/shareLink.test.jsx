@@ -60,7 +60,7 @@ describe('Circuit Sharing & Copy Link', () => {
       </MemoryRouter>
     );
 
-    await user.click(screen.getByRole('button', { name: /copy share link/i }));
+    await user.click(await screen.findByRole('button', { name: /copy share link/i }));
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledTimes(1);
     });
@@ -70,7 +70,7 @@ describe('Circuit Sharing & Copy Link', () => {
 
     // Clipboard failure shows manual URL fallback
     writeText.mockRejectedValueOnce(new Error('Permission denied'));
-    await user.click(screen.getByRole('button', { name: /copy share link/i }));
+    await user.click(await screen.findByRole('button', { name: /copy share link/i }));
     await waitFor(() => {
       expect(screen.getByText(/clipboard unavailable — copy link manually/i)).toBeInTheDocument();
     });

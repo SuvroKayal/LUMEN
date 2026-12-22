@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import HomePage from '../pages/public/HomePage';
@@ -11,7 +11,7 @@ describe('Stage 19 — Landing Page & Student Dashboard', () => {
     document.documentElement.dataset.theme = 'light';
   });
 
-  it('renders 3D logic gate landing page with no processor, no ratings, and no circuit exercise cards', () => {
+  it('renders 3D logic gate landing page with no processor, no ratings, and no circuit exercise cards', async () => {
     const { container } = render(
       <MemoryRouter>
         <HomePage />
@@ -22,7 +22,9 @@ describe('Stage 19 — Landing Page & Student Dashboard', () => {
     const enterLinks = screen.getAllByRole('link', { name: /Enter LUMEN/i });
     expect(enterLinks.length).toBeGreaterThan(0);
     expect(enterLinks[0]).toHaveAttribute('href', '/app/circuits');
-    expect(container.querySelector('.logic-scene-root')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(container.querySelector('.logic-scene-root')).toBeInTheDocument();
+    });
     expect(container.querySelector('.lumen-platform-wrap .plat-wordmark')).toHaveTextContent('LUMEN');
     expect(container.querySelectorAll('.gate-slab-wrap')).toHaveLength(4);
     expect(container.querySelector('.hero-chip-stage')).toBeNull();

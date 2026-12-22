@@ -126,10 +126,12 @@ describe('LUMEN Platform — Phase B', () => {
     });
   });
 
-  it('renders public routes, redirects legacy routes, and renders 404', () => {
+  it('renders public routes, redirects legacy routes, and renders 404', async () => {
     const { container } = renderAt('/');
     expect(screen.getByRole('heading', { name: /Understand\.?\s*Explore\.?\s*Master\./i })).toBeInTheDocument();
-    expect(container.querySelector('.logic-scene-root')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(container.querySelector('.logic-scene-root')).toBeInTheDocument();
+    });
     expect(container.querySelector('.lumen-platform-wrap .plat-wordmark')).toHaveTextContent('LUMEN');
     expect(container.querySelectorAll('.gate-slab-wrap')).toHaveLength(4);
     expect(container.querySelector('.circuit-svg')).toBeNull();
@@ -163,7 +165,7 @@ describe('LUMEN Platform — Phase B', () => {
     const runBtn = await screen.findByRole('button', { name: /Run Circuit/i });
 
     // Predict matching output
-    await user.type(screen.getByLabelText('Expected Sum'), '0');
+    await user.type(await screen.findByLabelText('Expected Sum'), '0');
     await user.type(screen.getByLabelText('Expected Cout'), '1');
     await user.click(runBtn);
     await waitFor(() => {

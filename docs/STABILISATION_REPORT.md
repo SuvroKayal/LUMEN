@@ -22,7 +22,7 @@
 | **S-08** | MEDIUM | `attempts`, `runs`, `mistakes`, `progress` skip `CIRCUIT_BY_ID` validation | Missing allowlist check | **FIXED AND VERIFIED** (all 4 endpoints reject unknown `circuitId` with HTTP `422`) |
 | **S-09** | MEDIUM | `GET /api/auth/me` silently falls back to minimal user payload when MongoDB raises `DatabaseUnavailableError` | Swallowed exception in route | **FIXED AND VERIFIED** (returns HTTP `503`, clearly distinct from `401`) |
 | **S-10** | MEDIUM | `ProtectedAppRoute` allows access when `/api/auth/status` fails due to network outage | `authConfigured: false` conflates outage with unconfigured | **FIXED AND VERIFIED** (tracks `authUnavailable`, fails closed with Retry UI) |
-| **S-11** | LOW | Vite `esbuild`/`oxc` config warning and 1,103 kB main JS chunk (`three`) | Config compatibility & missing code splitting | **IDENTIFIED BUT NOT FIXED** |
+| **S-11** | LOW | Vite `esbuild`/`oxc` config warning and 1,104 kB main JS chunk (`three`) | Redundant `esbuild.jsx` config & eager route/3D imports | **FIXED AND VERIFIED** (warning eliminated; main chunk `1,104.23 kB` → `361.08 kB`, gzip `298.76 kB` → `110.22 kB`) |
 | **S-12** | LOW | Auxiliary stores (`feedback`, `suggestions`, `submissions`, `ai_cache`, `rate_limiter`) default to local SQLite | Pending MongoDB consolidation | **IDENTIFIED BUT NOT FIXED** |
 | **S-13** | LOW | Real browser desktop/mobile QA and live outbound Gemini/Qwen3-TTS calls | Offline sandbox / no device farm | **BLOCKED** (manual QA required) |
 
