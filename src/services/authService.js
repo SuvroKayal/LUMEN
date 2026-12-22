@@ -25,11 +25,11 @@ export async function fetchAuthStatus() {
   try {
     const res = await authFetch('/auth/status', { method: 'GET' });
     if (!res.ok || !res.payload || typeof res.payload.configured !== 'boolean') {
-      return { configured: false, provider: 'google', googleClientId: null };
+      return { configured: false, provider: 'google', googleClientId: null, unavailable: true };
     }
-    return res.payload;
+    return { ...res.payload, unavailable: false };
   } catch {
-    return { configured: false, provider: 'google', googleClientId: null };
+    return { configured: false, provider: 'google', googleClientId: null, unavailable: true };
   }
 }
 

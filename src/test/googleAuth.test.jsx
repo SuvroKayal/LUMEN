@@ -84,4 +84,27 @@ describe('Phase 2 — Google Sign-In & Protected Routes', () => {
       expect(screen.getByTestId('location-spy')).toHaveTextContent('/login');
     });
   });
+
+  it('fails closed on /app/circuits when /api/auth/status fails due to backend outage', async () => {
+    globalThis.fetch = vi.fn(async (url) => {
+      const target = String(url);
+      if (target.endsWith('/api/auth/status')) {
+        throw new TypeError('Network failure');
+      }
+      return { ok: true, status: 200, json: async () => ({}) };
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/app/circuits']}>
+        <AppRoutes />
+        <LocationSpy />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/Authentication service unavailable/i);
+      expect(screen.getByRole('button', { name: /Retry/i })).toBeInTheDocument();
+      expect(screen.queryByText(/Welcome back/i)).not.toBeInTheDocument();
+    });
+  });
 });

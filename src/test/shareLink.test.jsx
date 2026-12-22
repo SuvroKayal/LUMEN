@@ -34,6 +34,20 @@ describe('Circuit Sharing & Copy Link', () => {
 
   it('copies link to clipboard on success, falls back on failure, and opens intended circuit', async () => {
     const user = userEvent.setup();
+    globalThis.fetch = vi.fn(async (url) => {
+      const target = String(url);
+      if (target.endsWith('/api/auth/status')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ configured: false, provider: 'google', googleClientId: null }),
+        };
+      }
+      if (target.endsWith('/api/auth/me')) {
+        return { ok: false, status: 401, json: async () => ({ detail: 'Authentication required.' }) };
+      }
+      return { ok: true, status: 200, json: async () => ({}) };
+    });
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText },

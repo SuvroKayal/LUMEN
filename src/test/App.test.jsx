@@ -51,6 +51,16 @@ describe('LUMEN Platform — Phase B', () => {
     document.documentElement.dataset.theme = 'light';
     globalThis.fetch = vi.fn(async (url, options) => {
       const target = String(url);
+      if (target.endsWith('/api/auth/status')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ configured: false, provider: 'google', googleClientId: null }),
+        };
+      }
+      if (target.endsWith('/api/auth/me')) {
+        return { ok: false, status: 401, json: async () => ({ detail: 'Authentication required.' }) };
+      }
       if (target.endsWith('/api/instructor/explain')) {
         return {
           ok: true,
@@ -215,7 +225,18 @@ describe('LUMEN Platform — Phase B', () => {
   });
 
   it('shows a single warning banner when offline fallback is active', async () => {
-    globalThis.fetch = vi.fn(async () => {
+    globalThis.fetch = vi.fn(async (url) => {
+      const target = String(url);
+      if (target.endsWith('/api/auth/status')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ configured: false, provider: 'google', googleClientId: null }),
+        };
+      }
+      if (target.endsWith('/api/auth/me')) {
+        return { ok: false, status: 401, json: async () => ({ detail: 'Authentication required.' }) };
+      }
       throw new Error('Network down');
     });
 

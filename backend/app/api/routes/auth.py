@@ -93,8 +93,11 @@ async def google_sign_in(payload: GoogleSignInRequest, response: Response) -> di
 async def get_me(student: AuthenticatedStudent = Depends(require_current_student)) -> dict:
     try:
         user_doc = await mongo_repo.get_user_by_id(student.student_id)
-    except DatabaseUnavailableError:
-        user_doc = None
+    except DatabaseUnavailableError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Database is temporarily unavailable.",
+        ) from exc
 
     if user_doc:
         return {

@@ -17,11 +17,22 @@ function LegacyCircuitRedirect() {
 }
 
 function ProtectedAppRoute({ children }) {
-  const { user, loading, authConfigured } = useAuth();
-  if (loading && authConfigured) {
+  const { user, loading, authConfigured, authUnavailable, refreshAuth } = useAuth();
+  if (loading && (authConfigured || authUnavailable)) {
     return (
       <main className="workspace-content" role="status" aria-live="polite">
         <p>Loading student session…</p>
+      </main>
+    );
+  }
+  if (authUnavailable) {
+    return (
+      <main className="workspace-content" role="alert">
+        <h1>Authentication service unavailable</h1>
+        <p>Could not verify your session right now. Please check your connection and try again.</p>
+        <button type="button" className="button button-primary" onClick={refreshAuth}>
+          Retry
+        </button>
       </main>
     );
   }

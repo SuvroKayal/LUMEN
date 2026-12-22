@@ -122,11 +122,14 @@ async def record_attempt(
     payload: AttemptCreateRequest,
     student: AuthenticatedStudent = Depends(require_current_student),
 ) -> dict:
+    circuit_id = payload.circuitId.strip()
+    if circuit_id not in CIRCUIT_BY_ID:
+        raise HTTPException(status_code=422, detail=f"Unknown circuitId '{circuit_id}'.")
     try:
         return await mongo_repo.record_attempt(
             user_id=student.student_id,
             session_id=payload.sessionId,
-            circuit_id=payload.circuitId.strip(),
+            circuit_id=circuit_id,
             concept_key=payload.conceptKey.strip(),
             question_id=payload.questionId,
             is_correct=payload.isCorrect,
@@ -143,10 +146,13 @@ async def record_circuit_run(
     payload: CircuitRunCreateRequest,
     student: AuthenticatedStudent = Depends(require_current_student),
 ) -> dict:
+    circuit_id = payload.circuitId.strip()
+    if circuit_id not in CIRCUIT_BY_ID:
+        raise HTTPException(status_code=422, detail=f"Unknown circuitId '{circuit_id}'.")
     try:
         return await mongo_repo.record_circuit_run(
             user_id=student.student_id,
-            circuit_id=payload.circuitId.strip(),
+            circuit_id=circuit_id,
             inputs=payload.inputs,
             outputs=payload.outputs,
             matched_prediction=payload.matchedPrediction,
@@ -160,10 +166,13 @@ async def record_mistake(
     payload: MistakeCreateRequest,
     student: AuthenticatedStudent = Depends(require_current_student),
 ) -> dict:
+    circuit_id = payload.circuitId.strip()
+    if circuit_id not in CIRCUIT_BY_ID:
+        raise HTTPException(status_code=422, detail=f"Unknown circuitId '{circuit_id}'.")
     try:
         return await mongo_repo.record_mistake(
             user_id=student.student_id,
-            circuit_id=payload.circuitId.strip(),
+            circuit_id=circuit_id,
             concept_key=payload.conceptKey.strip(),
             mistake_code=payload.mistakeCode.strip(),
             misconception_code=payload.misconceptionCode,
@@ -178,10 +187,13 @@ async def upsert_lesson_progress(
     payload: LessonProgressRequest,
     student: AuthenticatedStudent = Depends(require_current_student),
 ) -> dict:
+    circuit_id = payload.circuitId.strip()
+    if circuit_id not in CIRCUIT_BY_ID:
+        raise HTTPException(status_code=422, detail=f"Unknown circuitId '{circuit_id}'.")
     try:
         return await mongo_repo.upsert_lesson_progress(
             user_id=student.student_id,
-            circuit_id=payload.circuitId.strip(),
+            circuit_id=circuit_id,
             visited=payload.visited,
             completed_steps=payload.completedSteps,
         )
