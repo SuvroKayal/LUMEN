@@ -236,6 +236,23 @@ GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs autom
 
 ---
 
+## Continuous Integration
+
+GitHub Actions workflow: [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
+
+Every pull request targeting `main` and every push to `main` runs three
+independent checks: **Frontend (Node 22)** (`npm ci`, dependency audit,
+vitest suite, circuit engine tests, Vite build), **Backend
+(Python 3.13)** (dependency install from `backend/requirements-dev.txt`,
+pytest suite, startup and health-endpoint smoke check), and **Security &
+Repository Hygiene** (blocks committed `.env`/database files, scans tracked
+files for credential patterns, and verifies diff whitespace). CI performs no
+deployment and holds no secrets. Full details, MongoDB integration-testing
+strategy, branch protection requirements, and the prepared delivery
+architecture are documented in [`docs/CI_CD.md`](docs/CI_CD.md).
+
+---
+
 ## Project Structure
 
 ```text
